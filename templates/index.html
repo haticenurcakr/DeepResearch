@@ -1,0 +1,3101 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>DeepResearch RAG Motoru</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/highlight-github.min.css') }}">
+<script>
+document.documentElement.dataset.theme = localStorage.getItem('deepresearch-theme') || 'light';
+</script>
+<script src="{{ url_for('static', filename='js/highlight.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/mermaid.min.js') }}"></script>
+<script>
+window.addEventListener("DOMContentLoaded", function () {
+    if (window.mermaid) mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: "loose",
+        theme: "base",
+        flowchart: { curve: "basis", useMaxWidth: true, htmlLabels: true },
+        themeVariables: {
+            primaryColor:       "#6366f1",
+            primaryTextColor:   "#ffffff",
+            primaryBorderColor: "#4f46e5",
+            lineColor:          "#94a3b8",
+            secondaryColor:     "#10b981",
+            tertiaryColor:      "#f59e0b",
+            fontFamily:         "Inter, 'Segoe UI', system-ui, sans-serif",
+            fontSize:           "14px",
+        }
+    });
+    hljs.highlightAll();
+});
+</script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+    --bg:#eef3f8;--panel-bg:#ffffff;--border:#dbe3ee;
+    --accent:#0b4f8f;--accent-light:#e7f3fb;--accent-hover:#073a6b;
+    --text-primary:#111827;--text-secondary:#526173;--text-muted:#8a98aa;
+    /* Aliases — bazı component'ler farklı isim kullanıyor */
+    --text:var(--text-primary);
+    --bg-secondary:#f8fafc;
+    --sidebar-w:268px;--studio-w:252px;--header-h:52px;--radius:10px;
+    --success-bg:#e7f7ee;--success-text:#10723d;
+    --warn-bg:#fff7df;--warn-text:#7d4e00;
+    --error-bg:#fff0ef;--error-text:#b42318;
+    --code-bg:#1e1e2e;--code-text:#cdd6f4;
+}
+html[data-theme="dark"]{
+    --bg:#0f1b2e;--panel-bg:#142238;--border:#263854;
+    --accent:#38bdf8;--accent-light:#183752;--accent-hover:#0ea5e9;
+    --text-primary:#f1f7ff;--text-secondary:#c6d4e6;--text-muted:#8fa2ba;
+    --bg-secondary:#101d31;--code-bg:#08111f;--code-text:#dbeafe;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,Roboto,sans-serif;background:var(--bg);color:var(--text-primary);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+html[data-theme="dark"] body{background:linear-gradient(180deg,#0d1930 0%,#101d31 100%)}
+
+/* ── Topbar ── */
+.topbar{height:var(--header-h);background:rgba(255,255,255,.96);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:16px;flex-shrink:0;z-index:10;box-shadow:0 1px 2px rgba(15,23,42,.04);overflow:visible}
+.topbar-logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.topbar-logo .icon{width:40px;height:40px;object-fit:contain;object-position:center;flex-shrink:0;display:block}
+html[data-theme="dark"] .topbar{background:rgba(13,25,48,.96);border-bottom-color:#263854;box-shadow:0 1px 0 rgba(148,163,184,.12)}
+html[data-theme="dark"] .topbar-logo{color:#f1f7ff}
+.topbar-title{font-size:14px;color:var(--text-secondary);margin-left:4px}
+.topbar-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+.theme-btn{width:32px;height:32px;border-radius:999px;border:1px solid var(--border);background:var(--panel-bg);color:var(--text-secondary);font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s,border-color .15s}
+.theme-btn:hover{background:var(--accent-light);color:var(--accent);border-color:#b9c9dc}
+.home-link{height:32px;border:1px solid var(--border);border-radius:999px;background:var(--panel-bg);padding:0 12px;display:flex;align-items:center;gap:7px;color:var(--text-secondary);font-size:12px;font-weight:600;text-decoration:none;transition:background .15s,color .15s,border-color .15s,box-shadow .15s}
+.home-link:hover{background:var(--accent-light);color:var(--accent);border-color:#c8d7fb}
+.notebook-title-input{height:32px;border:1px solid var(--border);border-radius:999px;background:var(--accent-light);color:var(--accent);padding:0 12px;font-size:12px;font-weight:700;max-width:280px;min-width:150px;outline:none}
+.notebook-title-input:focus{background:#fff;border-color:var(--accent);box-shadow:0 0 0 3px rgba(26,115,232,.12)}
+html[data-theme="dark"] .home-link{background:#101d31;color:#d8e4f5;border-color:#2b4264}
+html[data-theme="dark"] .home-link:hover{background:#183752;color:#7dd3fc;border-color:#38bdf8}
+html[data-theme="dark"] .notebook-title-input{background:#173c5b;color:#7dd3fc;border-color:#2b5b7f}
+html[data-theme="dark"] .notebook-title-input:focus{background:#101d31;color:#f1f7ff;border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.16)}
+.notebook-title-inline{height:34px;min-width:240px;max-width:420px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text-primary);font:inherit;font-weight:700;padding:0 10px;outline:none}
+.notebook-title-inline:hover{border-color:var(--border);background:var(--bg)}
+.notebook-title-inline:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(26,115,232,.12)}
+html[data-theme="dark"] .notebook-title-inline:hover{background:#101d31;border-color:#2b4264}
+html[data-theme="dark"] .notebook-title-inline:focus{background:#101d31;border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.16)}
+.icon-btn{width:32px;height:32px;border-radius:6px;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-secondary);font-size:16px;transition:background .15s}
+.icon-btn:hover{background:var(--bg)}
+
+/* ── Layout ── */
+.layout{display:grid;grid-template-columns:var(--sidebar-w) 1fr var(--studio-w);height:calc(100vh - var(--header-h));overflow:hidden}
+
+/* ── Sol Panel ── */
+.panel-sources{background:var(--panel-bg);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+html[data-theme="dark"] .panel-sources,
+html[data-theme="dark"] .panel-studio{background:#142238}
+.panel-header{padding:14px 14px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.panel-title{font-size:13px;font-weight:600}
+.panel-body{flex:1;overflow-y:auto;padding:10px}
+.panel-body::-webkit-scrollbar{width:3px}
+.panel-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+.upload-zone{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    width:100%;box-sizing:border-box;
+    border:2px dashed var(--border);border-radius:var(--radius);
+    padding:14px 10px;text-align:center;cursor:pointer;
+    transition:border-color .2s,background .2s;margin-bottom:10px;
+    min-height:72px;
+}
+.upload-zone:hover{border-color:var(--accent);background:var(--accent-light)}
+.upload-zone.uploading{border-color:var(--accent);background:var(--accent-light);cursor:wait}
+html[data-theme="dark"] .upload-zone{background:#101d31;border-color:#2b4264}
+html[data-theme="dark"] .upload-zone:hover,
+html[data-theme="dark"] .upload-zone.uploading{background:#183752;border-color:#38bdf8}
+.upload-icon{font-size:20px;line-height:1;pointer-events:none}
+.upload-text{font-size:12px;font-weight:600;color:var(--accent);pointer-events:none}
+.upload-hint{font-size:10px;color:var(--text-muted);line-height:1.4;pointer-events:none}
+.upload-status{display:none;align-items:center;gap:7px;margin-top:8px;padding:8px 10px;border:1px solid #c9dced;border-radius:8px;background:var(--accent-light);color:var(--accent);font-size:11px;font-weight:600}
+.upload-status.show{display:flex}
+.upload-spinner{width:14px;height:14px;border-radius:50%;border:2px solid #c9dced;border-top-color:var(--accent);animation:spin .8s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.search-bar{position:relative;margin-bottom:10px}
+.search-bar input{width:100%;padding:7px 10px 7px 28px;border:1px solid var(--border);border-radius:7px;font-size:12px;font-family:inherit;background:var(--bg);color:var(--text-primary);outline:none}
+.search-bar input:focus{border-color:var(--accent)}
+.search-bar .search-icon{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:12px}
+html[data-theme="dark"] .search-bar input{background:#101d31;border-color:#2b4264;color:#eaf2ff}
+html[data-theme="dark"] .search-bar input::placeholder{color:#8fa2ba}
+.select-all-row{display:flex;align-items:center;gap:8px;padding:4px;margin-bottom:4px;font-size:12px;color:var(--text-secondary)}
+.select-all-row input[type="checkbox"]{accent-color:var(--accent)}
+.source-item{display:flex;align-items:center;gap:7px;padding:7px 8px;border-radius:8px;cursor:pointer;transition:background .15s,border-color .15s;margin-bottom:3px;border:1px solid transparent}
+.source-item:hover{background:#f6f9fc;border-color:#e2eaf3}
+.source-item.selected{background:var(--accent-light);border-color:#c9dced}
+html[data-theme="dark"] .source-item:hover{background:#172a43;border-color:#2b4264}
+html[data-theme="dark"] .source-item.selected{background:#173c5b;border-color:#7dd3fc}
+.source-item input[type="checkbox"]{accent-color:var(--accent);flex-shrink:0}
+.source-icon{font-size:14px;flex-shrink:0}
+.source-name{font-size:12px;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.source-item .delete-btn{opacity:0;border:none;background:none;cursor:pointer;font-size:12px;color:var(--text-muted);padding:2px 4px;border-radius:4px;transition:opacity .15s,color .15s;flex-shrink:0}
+.source-item:hover .delete-btn{opacity:1}
+.source-item .delete-btn:hover{color:#c5221f;background:#fce8e6}
+.topk-row{display:flex;align-items:center;gap:8px;padding:8px 4px 0;font-size:11px;color:var(--text-muted)}
+.topk-row input{width:44px;padding:3px 6px;border:1px solid var(--border);border-radius:5px;font-size:11px;font-family:'Consolas','Courier New',monospace;text-align:center;outline:none}
+.topk-row input:focus{border-color:var(--accent)}
+.flash-area{padding:6px 10px 0}
+.flash{padding:7px 10px;border-radius:7px;font-size:11px;margin-bottom:5px}
+.flash.ok,.flash.success{background:var(--success-bg);color:var(--success-text)}
+.flash.warn,.flash.warning{background:var(--warn-bg);color:var(--warn-text)}
+.flash.error,.flash.danger{background:var(--error-bg);color:var(--error-text)}
+.model-option{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:8px;border:1px solid var(--border);cursor:pointer;transition:all .15s;background:#f8fbff}
+.model-option:hover,.model-option.selected{border-color:var(--accent);background:var(--accent-light)}
+html[data-theme="dark"] .model-option{background:#101d31;border-color:#2b4264;color:#d8e4f5}
+html[data-theme="dark"] .model-option:hover,
+html[data-theme="dark"] .model-option.selected{background:#173c5b;border-color:#38bdf8}
+.model-dot{width:7px;height:7px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;transition:all .15s}
+.model-option.selected .model-dot{background:var(--accent);border-color:var(--accent)}
+.model-info{display:flex;flex-direction:column;gap:1px}
+.model-name{font-size:11px;font-weight:500;color:var(--text-primary)}
+.model-tag{font-size:10px;color:var(--text-muted)}
+
+/* ── Token Bar ── */
+.token-bar-wrap{padding:8px 10px;border-top:1px solid var(--border);flex-shrink:0}
+.token-bar-label{font-size:10px;color:var(--text-muted);display:flex;justify-content:space-between;margin-bottom:4px}
+.token-bar-track{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.token-bar-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .4s}
+.token-bar-fill.warn{background:#f59e0b}
+.token-bar-fill.danger{background:#ef4444}
+
+/* ── Chat Panel ── */
+.panel-chat{display:flex;flex-direction:column;overflow:hidden;background:#f6f9fc}
+html[data-theme="dark"] .panel-chat{background:#0f1b2e}
+.chat-header{height:var(--header-h);background:var(--panel-bg);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:12px;flex-shrink:0}
+html[data-theme="dark"] .chat-header{background:#142238}
+.chat-header-title{font-size:14px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-header-actions{display:flex;gap:6px;flex-shrink:0}
+.chat-body{flex:1;overflow-y:auto;padding:20px 28px;display:flex;flex-direction:column;gap:16px}
+.chat-body::-webkit-scrollbar{width:4px}
+.chat-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--text-muted);text-align:center}
+.empty-state .big-icon{font-size:38px}
+.empty-state .brand-empty-icon{width:46px;height:46px;object-fit:contain;display:block;filter:drop-shadow(0 8px 18px rgba(11,79,143,.16))}
+html[data-theme="dark"] .empty-state .brand-empty-icon{filter:drop-shadow(0 10px 24px rgba(56,189,248,.24))}
+.empty-state h3{font-size:15px;color:var(--text-secondary);font-weight:500}
+.empty-state p{font-size:12px;max-width:260px;line-height:1.6}
+.empty-state .empty-icon{font-size:36px;opacity:.8}
+.empty-state .empty-title{font-size:14px;font-weight:600;color:var(--text-secondary)}
+.empty-state .empty-sub{font-size:11px;line-height:1.55;max-width:230px;padding:0 4px}
+.empty-state .empty-steps{font-size:11px;text-align:left;padding-left:18px;margin-top:4px;color:var(--text-secondary);line-height:1.7}
+.empty-state .empty-steps li{margin-bottom:2px}
+#modelStatus.ready{color:#10b981}
+#modelStatus.error{color:#ef4444}
+
+/* ── Prompt Şablonları (boş ekranda) ── */
+.template-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:8px;margin-top:16px;width:min(640px,90vw)}
+.template-chip{padding:8px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:12px;font-family:inherit;background:rgba(255,255,255,.92);color:var(--text-primary);transition:all .15s;text-align:left;display:flex;align-items:center;gap:7px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+html[data-theme="dark"] .template-chip{background:#142238;color:#f1f7ff;border-color:#2b4264;box-shadow:0 8px 18px rgba(2,8,23,.18)}
+.template-chip:hover{border-color:var(--accent);background:var(--accent-light);color:var(--accent)}
+
+/* ── Mesaj Baloncukları ── */
+.chat-msg{display:flex;flex-direction:column;gap:4px;max-width:780px;width:100%;margin:0 auto;animation:fadeUp .25s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.chat-msg.user{align-items:flex-end}
+.chat-msg.assistant{align-items:flex-start}
+.bubble{padding:12px 16px;border-radius:16px;font-size:14px;line-height:1.7;max-width:88%;box-shadow:0 6px 18px rgba(15,23,42,.05)}
+.bubble.user{background:linear-gradient(135deg,#0b4f8f,#0e6fb3);color:white;border-bottom-right-radius:5px}
+.bubble.assistant{background:#ffffff;color:var(--text-primary);border:1px solid #dce5ef;border-bottom-left-radius:5px;min-width:120px}
+html[data-theme="dark"] .bubble.assistant{background:#142238;color:#eef6ff;border-color:#2b4264;box-shadow:0 10px 24px rgba(2,8,23,.18)}
+.bubble-meta{font-size:10px;color:var(--text-muted);padding:0 4px}
+.cursor-blink::after{content:"▋";animation:blink 1s step-start infinite;color:var(--accent)}
+@keyframes blink{50%{opacity:0}}
+
+/* ── Bubble Actions ── */
+.bubble-actions{display:flex;gap:3px;padding:0 4px;opacity:0;transition:opacity .2s;flex-wrap:wrap}
+.chat-msg:hover .bubble-actions{opacity:1}
+.bubble-actions button{background:none;border:none;cursor:pointer;font-size:12px;color:var(--text-muted);padding:3px 7px;border-radius:5px;transition:background .15s;font-family:inherit}
+.bubble-actions button:hover{background:var(--border);color:var(--text-primary)}
+.bubble-actions .regen-btn{color:var(--accent)}
+.bubble-actions .regen-btn:hover{background:var(--accent-light)}
+
+/* ── Edit Mode ── */
+.edit-area{width:100%;padding:8px 10px;border:1px solid var(--accent);border-radius:8px;font-size:13px;font-family:inherit;resize:vertical;outline:none;background:var(--panel-bg);color:var(--text-primary);min-height:60px}
+.edit-actions{display:flex;gap:6px;margin-top:6px}
+.edit-save-btn{padding:5px 14px;border-radius:6px;border:none;background:var(--accent);color:white;font-size:12px;cursor:pointer;font-family:inherit}
+.edit-cancel-btn{padding:5px 14px;border-radius:6px;border:1px solid var(--border);background:none;color:var(--text-secondary);font-size:12px;cursor:pointer;font-family:inherit}
+
+/* ── Chat Input ── */
+.chat-input-area{background:rgba(255,255,255,.96);border-top:1px solid var(--border);padding:12px 20px;flex-shrink:0;box-shadow:0 -1px 2px rgba(15,23,42,.03)}
+.chat-input-row{display:flex;align-items:flex-end;gap:8px;max-width:780px;margin:0 auto;background:#f8fbff;border:1px solid #ccd8e5;border-radius:14px;padding:9px 11px;transition:border-color .2s,box-shadow .2s,background .2s}
+.chat-input-row:focus-within{border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(11,79,143,.12)}
+html[data-theme="dark"] .chat-input-area{background:#0f1b2e;border-top-color:#263854;box-shadow:0 -1px 0 rgba(148,163,184,.08)}
+html[data-theme="dark"] .chat-input-row{background:#142238;border-color:#2b4264}
+html[data-theme="dark"] .chat-input-row:focus-within{background:#101d31;border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.16)}
+#queryInput{flex:1;border:none;background:transparent;font-size:14px;font-family:inherit;color:var(--text-primary);resize:none;outline:none;max-height:120px;line-height:1.5}
+#queryInput::placeholder{color:var(--text-muted)}
+.send-btn{width:34px;height:34px;border-radius:9px;border:none;background:var(--accent);color:white;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:background .15s,opacity .15s,transform .15s;flex-shrink:0}
+.send-btn:hover{transform:translateY(-1px)}
+.send-btn:hover{background:var(--accent-hover)}
+.send-btn:disabled{opacity:.4;cursor:not-allowed}
+.chat-input-hint{text-align:center;font-size:10px;color:var(--text-muted);margin-top:5px;max-width:780px;margin-left:auto;margin-right:auto}
+
+/* ── Sağ Panel ── */
+.panel-studio{background:var(--panel-bg);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+/* İki bölümlü panel */
+.studio-top{flex:0 0 50%;overflow-y:auto;padding:12px;border-bottom:1px solid var(--border)}
+.studio-top::-webkit-scrollbar{width:3px}
+.studio-top::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.studio-bottom{flex:1;overflow-y:auto;padding:12px}
+.studio-bottom::-webkit-scrollbar{width:3px}
+.studio-bottom::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.studio-section-label{font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;padding:4px 4px 7px}
+.new-chat-btn{width:100%;padding:9px;border-radius:7px;border:1px dashed var(--accent);background:transparent;color:var(--accent);font-size:12px;font-family:inherit;font-weight:500;cursor:pointer;transition:background .15s;margin-bottom:10px}
+.new-chat-btn:hover{background:var(--accent-light)}
+/* Üretim arşivi */
+.artifact-item{display:flex;align-items:center;gap:7px;padding:7px 8px;border-radius:8px;background:var(--bg);border:1px solid var(--border);margin-bottom:5px;transition:border-color .15s}
+.artifact-item:hover{border-color:var(--accent)}
+.artifact-icon{font-size:15px;flex-shrink:0}
+.artifact-info{flex:1;min-width:0}
+.artifact-title{font-size:11px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.artifact-meta{font-size:10px;color:var(--text-muted)}
+.artifact-actions{display:flex;gap:3px;flex-shrink:0}
+.artifact-btn{border:none;background:none;cursor:pointer;font-size:12px;color:var(--text-muted);padding:3px 5px;border-radius:4px;transition:background .15s;text-decoration:none;display:inline-flex;align-items:center}
+.artifact-btn:hover{background:var(--accent-light);color:var(--accent)}
+.studio-action-btn{width:100%;padding:9px 12px;border-radius:7px;border:none;background:var(--bg);color:var(--text-secondary);font-size:12px;font-family:inherit;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:7px;margin-bottom:6px;transition:background .15s;text-align:left}
+.studio-action-btn:hover{background:var(--accent-light);color:var(--accent)}
+
+/* ─── NotebookLM-style Studio Action Grid ─── */
+.studio-actions-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.studio-card{position:relative;border-radius:10px;padding:11px 10px 10px;cursor:pointer;border:1px solid #dbe4ef;transition:transform .12s ease, box-shadow .15s ease, border-color .15s;overflow:hidden;user-select:none;background:#fff}
+.studio-card:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(15,23,42,.08);border-color:#b9c9dc}
+.studio-card:active{transform:translateY(0)}
+.studio-card .sc-icon{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;margin-bottom:7px;background:rgba(255,255,255,.55);backdrop-filter:blur(2px)}
+.studio-card .sc-title{font-size:12px;font-weight:600;line-height:1.3;color:#111827}
+.studio-card .sc-sub{font-size:10px;color:#4b5563;margin-top:2px;line-height:1.3}
+html[data-theme="dark"] .studio-card{border-color:#2b4264;box-shadow:0 10px 22px rgba(2,8,23,.18)}
+html[data-theme="dark"] .studio-card .sc-title{color:#0f172a}
+html[data-theme="dark"] .studio-card .sc-sub{color:#334155}
+.sc-audio{background:linear-gradient(135deg,#fff7f7,#fde7e7);border-color:#f1c5c5}
+.sc-slides{background:linear-gradient(135deg,#f2f7ff,#dcecff);border-color:#bed2ec}
+.sc-video{background:linear-gradient(135deg,#fff2d6,#ffe3a8);border-color:#f3ce76}
+.sc-mindmap{background:linear-gradient(135deg,#fff3ef,#ffdcd2);border-color:#eeb9aa}
+.sc-report{background:linear-gradient(135deg,#f5f1ff,#e5dcff);border-color:#c8b9ef}
+.sc-flashcards{background:linear-gradient(135deg,#d6f3e0,#b8e9c8);border-color:#8fd7a8}
+.sc-quiz{background:linear-gradient(135deg,#fff4c2,#ffe892);border-color:#f1d74d}
+.sc-diagram{background:linear-gradient(135deg,#d7ecff,#b6dcfb);border-color:#8bc1ef}
+.sc-timeline{background:linear-gradient(135deg,#f1e7fb,#e1cdf5);border-color:#c7a6e5}
+.chat-list-item{display:flex;align-items:center;gap:8px;padding:9px 7px;border-radius:8px;cursor:pointer;transition:background .15s,border-color .15s;margin-bottom:3px;border-left:3px solid transparent}
+.chat-list-item:hover{background:#f6f9fc}
+.chat-list-item.active{background:var(--accent-light);border-left-color:var(--accent)}
+html[data-theme="dark"] .chat-list-item:hover{background:#172a43}
+html[data-theme="dark"] .chat-list-item.active{background:#173c5b;border-left-color:#38bdf8}
+.chat-list-item .cl-icon{font-size:13px;color:var(--text-muted);flex-shrink:0}
+.chat-list-item .cl-info{flex:1;min-width:0}
+.chat-list-item .cl-title{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-primary)}
+.chat-list-item .cl-meta{font-size:10px;color:var(--text-muted)}
+.chat-list-item .cl-del{opacity:0;border:none;background:none;cursor:pointer;font-size:12px;color:var(--text-muted);padding:3px 5px;border-radius:4px;transition:opacity .15s;flex-shrink:0}
+.chat-list-item:hover .cl-del{opacity:1}
+.chat-list-item .cl-del:hover{background:var(--error-bg);color:var(--error-text)}
+
+/* ── Markdown Render ── */
+.md-content{font-size:14px;line-height:1.75;color:var(--text-primary)}
+.md-content h1,.md-content h2,.md-content h3{font-weight:700;margin:14px 0 6px;color:var(--text-primary);line-height:1.3}
+.md-content h1{font-size:18px}.md-content h2{font-size:15px}.md-content h3{font-size:13px;color:var(--accent)}
+.md-content p{margin:6px 0}
+.md-content strong{font-weight:700;color:var(--text-primary)}
+.md-content em{font-style:italic;color:var(--text-secondary)}
+.md-content ul,.md-content ol{padding-left:20px;margin:6px 0}
+.md-content li{margin:3px 0;line-height:1.6}
+.md-content ul li{list-style:disc}
+.md-content ol li{list-style:decimal}
+.md-content blockquote{border-left:3px solid var(--accent);padding:6px 12px;margin:8px 0;background:var(--accent-light);border-radius:0 6px 6px 0;color:var(--text-secondary);font-size:13px}
+.md-content hr{border:none;border-top:1px solid var(--border);margin:12px 0}
+.md-content a{color:var(--accent);text-decoration:none}
+.md-content a:hover{text-decoration:underline}
+.md-table-wrap{overflow-x:auto;margin:14px 0;border:1px solid #d9e2f1;border-radius:12px;background:linear-gradient(180deg,#ffffff,#f8fbff);box-shadow:0 8px 22px rgba(25,45,80,.06)}
+.md-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;line-height:1.55;min-width:520px}
+.md-table thead th{background:#eef5ff;color:#18345f;font-weight:700;padding:11px 14px;border-bottom:1px solid #d9e2f1;text-align:left;white-space:nowrap;position:sticky;top:0}
+.md-table thead th:first-child{border-top-left-radius:11px}
+.md-table thead th:last-child{border-top-right-radius:11px}
+.md-table tbody td{padding:10px 14px;border-bottom:1px solid #edf1f6;color:var(--text-primary);vertical-align:top}
+.md-table tbody td:first-child{font-weight:650;color:#18345f;background:rgba(238,245,255,.45)}
+.md-table tbody tr:last-child td{border-bottom:none}
+.md-table tbody tr:nth-child(even) td{background:#fbfdff}
+.md-table tbody tr:hover td{background:#f3f7ff}
+.md-table td strong{color:var(--accent)}
+html[data-theme="dark"] .md-table-wrap{background:#101d31;border-color:#2b4264;box-shadow:0 10px 24px rgba(2,8,23,.18)}
+html[data-theme="dark"] .md-table thead th{background:#173c5b;color:#eaf7ff;border-bottom-color:#2b4264}
+html[data-theme="dark"] .md-table tbody td{background:#142238;color:#eef6ff;border-bottom-color:#263854}
+html[data-theme="dark"] .md-table tbody td:first-child{background:#17304c;color:#eaf7ff}
+html[data-theme="dark"] .md-table tbody tr:nth-child(even) td{background:#101d31}
+html[data-theme="dark"] .md-table tbody tr:hover td{background:#183752}
+
+/* ── Kod Blokları ── */
+.code-block-wrap{margin:10px 0;border-radius:10px;overflow:hidden;border:1px solid #2d2d3f}
+.code-block-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:#2d2d3f;font-size:11px;font-family:'Consolas','Courier New',monospace}
+.code-lang-badge{color:#a6adc8;text-transform:uppercase;letter-spacing:.05em}
+.code-copy-btn{border:none;background:none;cursor:pointer;color:#a6adc8;font-size:11px;font-family:inherit;padding:2px 8px;border-radius:4px;transition:background .15s}
+.code-copy-btn:hover{background:#3d3d5c;color:#cdd6f4}
+.code-block-wrap pre{margin:0!important;border-radius:0!important}
+.code-block-wrap pre code{font-size:12px!important;font-family:'Consolas','Courier New',monospace!important;padding:12px 14px!important;background:#1e1e2e!important}
+.inline-code{font-family:'Consolas','Courier New',monospace;font-size:12px;background:#f1f3f5;color:#e83e8c;padding:1px 5px;border-radius:4px;border:1px solid #e2e5ea}
+
+/* ── SVG Tablo ── */
+.resp-table-wrap{overflow-x:auto;margin:10px 0;border-radius:8px;border:1px solid var(--border)}
+.resp-table{width:100%;border-collapse:collapse;font-size:12px}
+.resp-table th{background:var(--accent-light);color:var(--accent);padding:7px 10px;text-align:left;font-weight:600;font-size:11px}
+.resp-table td{padding:6px 10px;border-top:1px solid var(--border);color:var(--text-primary);vertical-align:top}
+.resp-table tr:hover td{background:var(--bg)}
+.svg-table-card{margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid #d9e2f1;background:#fff;box-shadow:0 8px 22px rgba(25,45,80,.07);max-width:760px}
+.svg-table-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;background:#f6f9fe;border-bottom:1px solid #e6edf7;color:#35465f;font-size:12px;font-weight:700}
+.svg-table-head a{font-size:11px;color:var(--accent);text-decoration:none}
+.svg-table-head a:hover{text-decoration:underline}
+.svg-table-wrap{overflow:auto;background:white}
+.svg-table-wrap img{width:100%;max-width:760px;display:block}
+.chat-visual{margin:12px 0;border:1px solid #d9e2f1;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 22px rgba(25,45,80,.07)}
+.chat-visual img,.chat-visual svg{display:block;max-width:100%;height:auto}
+html[data-theme="dark"] .svg-table-card,
+html[data-theme="dark"] .chat-visual{background:#101d31;border-color:#2b4264;box-shadow:0 10px 24px rgba(2,8,23,.18)}
+html[data-theme="dark"] .svg-table-head{background:#142238;color:#d8e4f5;border-bottom-color:#263854}
+html[data-theme="dark"] .svg-table-wrap{background:#101d31}
+
+/* ── Step Blocks ── */
+.resp-step-block{margin:8px 0}
+.resp-step{display:flex;align-items:flex-start;gap:9px;padding:7px 11px;background:var(--bg);border-radius:7px;margin-bottom:4px;border-left:3px solid var(--accent)}
+.resp-step .step-num{min-width:20px;height:20px;background:var(--accent);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.resp-step .step-text{font-size:13px;line-height:1.6;color:var(--text-primary);padding-top:1px}
+.resp-section{margin:10px 0 4px;font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+.resp-plain{font-size:14px;line-height:1.7;color:var(--text-primary);margin:3px 0}
+
+/* ── Modaller ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--panel-bg);border-radius:14px;padding:24px;width:480px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:modalIn .2s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.95) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.modal-title{font-size:15px;font-weight:600}
+.modal-close{border:none;background:none;cursor:pointer;font-size:20px;color:var(--text-muted);line-height:1}
+.modal-close:hover{color:var(--text-primary)}
+.modal-btn{width:100%;padding:9px 12px;border-radius:7px;border:none;background:var(--accent);color:white;font-size:12px;font-family:inherit;font-weight:500;cursor:pointer}
+.modal-btn:hover{background:var(--accent-hover)}
+.modal-btn:disabled{opacity:.5;cursor:not-allowed}
+.podcast-status{text-align:center;padding:16px 0;color:var(--text-secondary);font-size:13px}
+.podcast-spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ─── Üretimler (Studio paneli içinde, NotebookLM tarzı kart) ─── */
+#taskPanel{display:flex;flex-direction:column;gap:6px;margin-bottom:4px}
+.task-card{background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:9px 10px;font-size:12px;position:relative;transition:border-color .15s,background .15s}
+.task-card:hover{border-color:var(--accent)}
+html[data-theme="dark"] .task-card{background:#101d31;border-color:#2b4264}
+.task-card.done{background:linear-gradient(135deg,rgba(46,125,50,.05),transparent)}
+.task-card.error{background:linear-gradient(135deg,rgba(197,34,31,.06),transparent)}
+.task-card-in{animation:taskSlideIn .28s ease}
+@keyframes taskSlideIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+
+.task-row{display:flex;align-items:center;gap:8px}
+.task-icon{width:26px;height:26px;border-radius:7px;background:var(--accent-light);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.task-card.done .task-icon{background:#e6f4ea;color:#2e7d32}
+.task-card.error .task-icon{background:#fce8e6;color:#c5221f}
+.task-card.queued .task-icon,.task-card.waiting .task-icon{background:#fff4e0;color:#d97706}
+.task-main{flex:1;min-width:0}
+.task-title{font-weight:600;color:var(--text-primary);font-size:12px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task-meta{display:flex;align-items:center;gap:5px;margin-top:2px;font-size:10.5px;color:var(--text-muted)}
+.task-status-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.task-card.running .task-status-dot,.task-card.waiting .task-status-dot,.task-card.queued .task-status-dot{background:#f0a726;animation:pulse 1.3s ease-in-out infinite}
+.task-card.done .task-status-dot{background:#2e7d32}
+.task-card.error .task-status-dot{background:#c5221f}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+.task-close{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:15px;line-height:1;padding:0 2px;opacity:.5;transition:opacity .15s}
+.task-close:hover{opacity:1;color:var(--text-primary)}
+.task-actions{display:flex;gap:5px;margin-top:8px}
+.task-actions a,.task-actions button{flex:1;text-align:center;padding:6px 8px;border-radius:6px;font-size:11px;font-weight:600;text-decoration:none;border:none;cursor:pointer;font-family:inherit}
+.task-btn-primary{background:var(--accent);color:#fff}
+.task-btn-primary:hover{background:var(--accent-hover)}
+.task-btn-secondary{background:var(--bg-secondary,#f6f6f6);color:var(--text-primary);border:1px solid var(--border)!important}
+.task-card audio{width:100%;margin-top:7px;height:30px}
+.podcast-summary{background:var(--bg);border-radius:9px;padding:12px;font-size:12px;line-height:1.7;color:var(--text-primary);margin-bottom:14px;max-height:300px;overflow-y:auto}
+.podcast-script{max-height:220px;overflow-y:auto;margin-bottom:8px;display:flex;flex-direction:column;gap:5px}
+.ps-line{display:flex;gap:7px;align-items:flex-start;font-size:11.5px;line-height:1.55}
+.ps-a{flex-direction:row}
+.ps-b{flex-direction:row-reverse}
+.ps-name{font-weight:700;font-size:10px;white-space:nowrap;padding-top:2px;opacity:.75;min-width:52px}
+.ps-a .ps-name{color:#6366f1;text-align:left}
+.ps-b .ps-name{color:#10b981;text-align:right}
+.ps-text{background:var(--bg-secondary,#f4f4f5);border-radius:10px;padding:5px 9px;color:var(--text-primary);flex:1}
+.ps-a .ps-text{border-top-left-radius:3px}
+.ps-b .ps-text{border-top-right-radius:3px}
+.audio-controls{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:11px;padding:10px 14px}
+.play-btn{width:36px;height:36px;border-radius:50%;background:var(--accent);border:none;color:white;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s}
+.play-btn:hover{background:var(--accent-hover)}
+.audio-progress{flex:1;display:flex;flex-direction:column;gap:4px}
+.progress-bar-wrap{width:100%;height:4px;background:var(--border);border-radius:2px;cursor:pointer}
+.progress-bar-fill{height:100%;background:var(--accent);border-radius:2px;width:0%;transition:width .1s}
+.audio-time{font-size:10px;font-family:'Consolas','Courier New',monospace;color:var(--text-muted);display:flex;justify-content:space-between}
+.diagram-modal-body{display:flex;flex-direction:column;gap:12px}
+.diagram-prompt-input{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:7px;font-size:12px;font-family:inherit;color:var(--text-primary);resize:vertical;min-height:80px;outline:none;background:var(--bg)}
+.diagram-prompt-input:focus{border-color:var(--accent)}
+.diagram-result{display:none;padding:10px;background:var(--bg);border-radius:9px;border:1px solid var(--border)}
+.diagram-render{background:white;border-radius:9px;padding:14px;overflow:auto;border:1px solid var(--border)}
+html[data-theme="dark"] .diagram-render{background:#101d31;border-color:#2b4264}
+html[data-theme="dark"] #mindmapDetailPanel{background:#142238!important;border-color:#2b4264!important;color:#eef6ff!important}
+.diagram-prompt-used{font-size:10px;color:var(--text-muted);margin-top:7px;font-style:italic}
+.diagram-loading{display:none;text-align:center;padding:20px 0;color:var(--text-secondary);font-size:12px}
+.diagram-error{display:none;padding:9px 12px;background:var(--error-bg);color:var(--error-text);border-radius:7px;font-size:12px}
+.code-box{margin-top:9px;background:#111827;color:#e5e7eb;padding:10px;border-radius:7px;font-size:11px;font-family:'Consolas','Courier New',monospace;white-space:pre-wrap;overflow-x:auto}
+
+/* ── Prompt Şablon Paneli ── */
+.template-panel{border-top:1px solid var(--border);padding:10px;flex-shrink:0}
+.template-panel-title{font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px}
+.template-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
+.tpl-chip{padding:7px 9px;border:1px solid var(--border);border-radius:999px;cursor:pointer;font-size:11px;font-family:inherit;background:#f8fbff;color:var(--text-secondary);transition:all .15s;white-space:nowrap;text-align:center;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;justify-content:center;gap:5px}
+html[data-theme="dark"] .tpl-chip{background:#101d31;color:#d8e4f5;border-color:#2b4264}
+.tpl-chip:hover{border-color:var(--accent);background:var(--accent-light);color:var(--accent)}
+
+/* ── Responsive ── */
+@media(max-width:900px){.layout{grid-template-columns:220px 1fr}.panel-studio{display:none}}
+@media(max-width:620px){.layout{grid-template-columns:1fr}.panel-sources{display:none}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="topbar-logo">
+        <img class="icon" src="{{ url_for('static', filename='images/deepresearch-mark.png') }}?v=3" alt="">
+        DeepResearch
+    </div>
+    <div class="topbar-actions">
+        <button class="theme-btn" type="button" onclick="toggleTheme()" id="themeBtn" title="Tema değiştir" aria-label="Tema değiştir">◐</button>
+        <a class="home-link" href="{{ url_for('home') }}" title="Klasörler">← Klasörler</a>
+        <input class="notebook-title-input" id="folderTitleInput" value="{{ folder.title }}" title="Klasör adını düzenle" maxlength="80" onkeydown="handleFolderTitleKey(event)" onblur="saveFolderTitle()">
+    </div>
+</div>
+
+<div class="layout">
+
+<!-- ── SOL PANEL ── -->
+<div class="panel-sources">
+    <div class="panel-header">
+        <span class="panel-title">Kaynaklar</span>
+        <span id="sourceCountBadge" style="font-size:11px;color:var(--text-muted);background:var(--accent-light);padding:2px 8px;border-radius:10px">{{ sources|length }}</span>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-area">
+        {% for cat,msg in messages %}<div class="flash {{cat}}">{{msg}}</div>{% endfor %}
+    </div>
+    {% endif %}{% endwith %}
+
+    <div class="panel-body">
+        <form id="uploadForm" action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data">
+            <label class="upload-zone" for="fileInput" id="uploadZone">
+                <span class="upload-icon" id="uploadIcon">+</span>
+                <span class="upload-text" id="uploadText">Kaynak ekle</span>
+                <span class="upload-hint">PDF · DOCX · TXT (maks. 50 MB)</span>
+                <input type="file" id="fileInput" name="file" accept=".pdf,.docx,.txt" style="display:none"
+                       onchange="handleUploadSelect(this)">
+            </label>
+            <div class="upload-status" id="uploadStatus">
+                <span class="upload-spinner"></span>
+                <span id="uploadStatusText">Dosya yukleniyor ve indeksleniyor...</span>
+            </div>
+        </form>
+
+        {% if sources %}
+        <div class="search-bar">
+            <span class="search-icon">🔍</span>
+            <input type="text" placeholder="Kaynaklarda ara..." oninput="filterSources(this.value)">
+        </div>
+        <div class="select-all-row">
+            <input type="checkbox" id="selectAll" checked onchange="toggleAll(this)">
+            <label for="selectAll">Tümünü seç</label>
+        </div>
+        {% for src in sources %}
+        <div class="source-item selected" onclick="toggleSource(event,this)">
+            <input type="checkbox" checked>
+            <span class="source-icon">📄</span>
+            <span class="source-name" title="{{ src }}">{{ src }}</span>
+            <button class="delete-btn" onclick="deleteSource(event,'{{ src }}')" title="Sil">🗑️</button>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state" id="sourcesEmpty">
+            <div class="empty-icon">📂</div>
+            <div class="empty-title">Henüz kaynak yok</div>
+            <div class="empty-sub">Yukarıdan bir PDF/DOCX/TXT yükleyerek başla. Tüm cevaplar <b>yalnızca</b> bu belgelerden üretilir — internet veya harici bilgi kullanılmaz.</div>
+            <ol class="empty-steps">
+                <li>Bir kaynak yükle</li>
+                <li>Sağ taraftan bir şey sor</li>
+                <li>Studio araçlarıyla özet/harita/sunum üret</li>
+            </ol>
+        </div>
+        {% endif %}
+
+        <!-- ── Arama ayarı ── -->
+        <div class="studio-section-label" style="padding:10px 4px 4px">Arama Ayarı</div>
+        <div class="topk-row" title="Boş bırak: sistem soru türüne göre otomatik seçer (6–15). Sabit sayı girersen o kullanılır.">
+            <span>Top-K:</span>
+            <input type="number" id="topkInput" placeholder="Otomatik" min="1" max="20" style="width:80px">
+            <span style="font-size:10px;color:var(--text-muted);margin-left:4px">boş = auto</span>
+        </div>
+
+        <!-- ── Model ── -->
+        <div style="margin-top:10px">
+            <div class="studio-section-label" style="padding:0 4px 7px;display:flex;justify-content:space-between;align-items:center">
+                <span>Model</span>
+                <span id="modelStatus" title="Model durumu" style="font-size:10px;color:var(--text-muted)">⏳ hazırlanıyor</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px">
+                <div class="model-option selected" data-model="qwen" onclick="selectModel(this)">
+                    <span class="model-dot"></span>
+                    <div class="model-info"><span class="model-name">Qwen 2.5 1.5B</span><span class="model-tag">En hızlı</span></div>
+                </div>
+                <div class="model-option" data-model="llama" onclick="selectModel(this)">
+                    <span class="model-dot"></span>
+                    <div class="model-info"><span class="model-name">Llama 3.2 3B</span><span class="model-tag">Dengeli</span></div>
+                </div>
+                <div class="model-option" data-model="phi3" onclick="selectModel(this)">
+                    <span class="model-dot"></span>
+                    <div class="model-info"><span class="model-name">Phi-3 Mini</span><span class="model-tag">Microsoft</span></div>
+                </div>
+            </div>
+            <input type="hidden" id="selectedModel" value="qwen">
+        </div>
+    </div>
+
+    <!-- Token Kullanım Çubuğu -->
+    <div class="token-bar-wrap">
+        <div class="token-bar-label">
+            <span>Bağlam kullanımı</span>
+            <span id="tokenPct">—</span>
+        </div>
+        <div class="token-bar-track">
+            <div class="token-bar-fill" id="tokenFill" style="width:0%"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ── ORTA PANEL ── -->
+<div class="panel-chat">
+    <div class="chat-header">
+        <input class="chat-header-title notebook-title-inline" id="notebookTitleInput" value="{{ chat.title }}" title="Defter adını düzenle" maxlength="80" onkeydown="handleTitleKey(event)" onblur="saveNotebookTitle()">
+        <div class="chat-header-actions">
+            <button class="icon-btn" title="Bu defteri sil" onclick="deleteCurrentNotebook()" style="font-size:16px">🗑️</button>
+        </div>
+    </div>
+
+    <div class="chat-body" id="chatBody">
+        {% if chat.messages %}
+            {% for msg in chat.messages %}
+            <div class="chat-msg {{ msg.role }}" id="msg-{{ loop.index }}">
+                <div class="bubble {{ msg.role }}"
+                     {% if msg.role=='assistant' %}data-raw="{{ msg.content | e }}" style="visibility:hidden"{% endif %}>
+                    {% if msg.role!='assistant' %}{{ msg.content }}{% endif %}
+                </div>
+                <div class="bubble-meta">
+                    {% if msg.role=='assistant' %}{{ msg.get('model','Model') }} · {% endif %}{{ msg.get('time','') }}
+                </div>
+                {% if msg.role=='user' %}
+                <div class="bubble-actions">
+                    <button onclick="editMessage(this)" title="Düzenle">✏️ Düzenle</button>
+                </div>
+                {% else %}
+                <div class="bubble-actions">
+                    <button class="regen-btn" onclick="regenerateMsg(this)" title="Yeniden oluştur">🔄 Yeniden oluştur</button>
+                    <button onclick="copyText(this)">⧉ Kopyala</button>
+                    <button onclick="saveNote(this)">📌 Kaydet</button>
+                    <button onclick="likeMsg(this,'up')">👍</button>
+                    <button onclick="likeMsg(this,'down')">👎</button>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        {% else %}
+        <div class="empty-state" id="emptyState">
+            <img class="brand-empty-icon" src="{{ url_for('static', filename='images/deepresearch-mark.png') }}?v=3" alt="">
+            <h3>Sormaya hazır mısın?</h3>
+            <p>Sol panelden kaynak ekle, sorunuzu yazın veya bir şablon seçin.</p>
+            <div class="template-grid" id="templateGrid"></div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Prompt Şablonları (altta) -->
+    <div class="template-panel" id="templatePanel">
+        <div class="template-panel-title">Hızlı şablonlar</div>
+        <div class="template-chips" id="templateChips"></div>
+    </div>
+
+    <!-- Input -->
+    <div class="chat-input-area">
+        <form id="ragForm" onsubmit="startStreaming(event)">
+            <input type="hidden" id="chatIdInput" value="{{ chat.id }}">
+            <div class="chat-input-row">
+                <textarea id="queryInput" name="query" rows="1"
+                    placeholder="Yazmaya başlayın... (Shift+Enter yeni satır)"
+                    onkeydown="handleKey(event)"
+                    oninput="autoResize(this);updateTokenBar()"></textarea>
+                <button class="send-btn" id="submitBtn" type="submit">➤</button>
+            </div>
+        </form>
+        <div class="chat-input-hint">
+            <span id="sourceCount">{{ sources|length }} kaynak</span> seçili · Enter gönder · Shift+Enter yeni satır
+        </div>
+    </div>
+</div>
+
+<!-- ── SAĞ PANEL ── -->
+<div class="panel-studio">
+    <div class="panel-header">
+        <span class="panel-title">Stüdyo</span>
+        <button class="icon-btn" onclick="createNewChat()" title="Yeni Defter" style="font-size:19px;color:var(--accent);font-weight:300">+</button>
+    </div>
+
+    <!-- ── ÜST BÖLÜM: Stüdyo kartları + aktif üretimler + arşiv ── -->
+    <div class="studio-top">
+        <div class="studio-section-label" style="padding:2px 4px 7px">Stüdyo</div>
+        <div class="studio-actions-grid">
+            <div class="studio-card sc-audio" onclick="openPodcast()">
+                <div class="sc-icon">🎙️</div>
+                <div class="sc-title">Sesli Özet</div>
+                <div class="sc-sub">Podcast tarzı anlatım</div>
+            </div>
+            <div class="studio-card sc-slides" onclick="openSlidesModal()">
+                <div class="sc-icon">🖼️</div>
+                <div class="sc-title">Slayt Sunusu</div>
+                <div class="sc-sub">PPTX oluştur</div>
+            </div>
+            <div class="studio-card sc-mindmap" onclick="openMindmap()">
+                <div class="sc-icon">🧠</div>
+                <div class="sc-title">Zihin Haritası</div>
+                <div class="sc-sub">Kavram ağacı</div>
+            </div>
+            <div class="studio-card sc-report" onclick="openReportPrompt()">
+                <div class="sc-icon">📝</div>
+                <div class="sc-title">Rapor</div>
+                <div class="sc-sub">Word DOCX oluştur</div>
+            </div>
+        </div>
+
+        <div class="studio-section-label" id="taskPanelLabel" style="margin-top:6px;display:none">Aktif Üretimler</div>
+        <div id="taskPanel"></div>
+
+        <div class="studio-section-label" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between">
+            <span>Üretim Arşivi</span>
+            <button onclick="_clearAllArtifacts()" title="Arşivi Temizle" style="border:none;background:none;cursor:pointer;font-size:10px;color:var(--text-muted);padding:0 2px;font-family:inherit">🗑 Temizle</button>
+        </div>
+        <div id="artifactList">
+            <div style="font-size:11px;color:var(--text-muted);padding:6px 4px">Henüz üretim yok.</div>
+        </div>
+    </div>
+
+    <!-- ── ALT BÖLÜM: Sohbet listesi ── -->
+    <div class="studio-bottom">
+        <button class="new-chat-btn" onclick="createNewChat()">+ Yeni Defter</button>
+        <div class="studio-section-label" style="padding:2px 4px 7px">Defterler</div>
+        <div id="chatList">
+            {% for c in all_chats %}
+            <div class="chat-list-item {% if c.id==chat.id %}active{% endif %}"
+                 id="chat-item-{{ c.id }}" onclick="switchChat('{{ c.id }}')">
+                <span class="cl-icon">💬</span>
+                <div class="cl-info">
+                    <div class="cl-title" id="chat-title-{{ c.id }}">{{ c.title }}</div>
+                    <div class="cl-meta">{{ c.msg_count }} mesaj</div>
+                </div>
+                <button class="cl-del" onclick="deleteChatItem(event,'{{ c.id }}')" title="Sil">🗑️</button>
+            </div>
+            {% else %}
+            <div style="font-size:12px;color:var(--text-muted);padding:7px 4px">Henüz sohbet yok.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- ── MODALLER ── -->
+<!-- ── ZİHİN HARİTASI MODAL (SVG tabanlı, mermaid'siz) ── -->
+<div class="modal-overlay" id="mindmapModal" onclick="if(event.target===this)closeMindmapModal()">
+    <div class="modal" style="width:min(1100px,96vw);max-height:92vh;display:flex;flex-direction:column">
+        <div class="modal-header">
+            <span class="modal-title">🧠 Zihin Haritası</span>
+            <button class="modal-close" onclick="closeMindmapModal()">×</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0">
+            <div style="display:flex;gap:8px;align-items:center">
+                <div id="mindmapSource" style="font-size:12px;color:var(--text-muted);flex:1"></div>
+                <button class="modal-btn" style="width:auto;padding:8px 16px" onclick="closeMindmapModal();openMindmap()" id="mindmapGenBtn">🔄 Yeniden Üret</button>
+                <button class="modal-btn" style="width:auto;padding:8px 16px;background:#10b981" onclick="downloadMindmapSvg()">⬇ SVG İndir</button>
+            </div>
+            <div class="diagram-loading" id="mindmapLoading" style="display:block"><div class="podcast-spinner"></div><div>Belge analiz ediliyor...</div></div>
+            <div class="diagram-error" id="mindmapError" style="display:none"></div>
+            <!-- ─── Harita + Yan Panel ─── -->
+            <div style="flex:1;display:flex;gap:10px;min-height:0">
+                <div id="mindmapRenderArea" style="flex:1;overflow:auto;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:14px;min-height:400px"></div>
+                <aside id="mindmapDetailPanel" style="width:340px;background:#ffffff;border:1px solid var(--border);border-radius:10px;padding:0;display:none;flex-direction:column;min-height:400px;max-height:100%;overflow:hidden">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--border);background:#f8fafc">
+                        <span style="font-size:11px;font-weight:600;color:var(--text-muted);letter-spacing:.5px;text-transform:uppercase">Düğüm Detayı</span>
+                        <button onclick="closeMindmapDetail()" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--text-muted);padding:0 4px">×</button>
+                    </div>
+                    <div id="mindmapDetailBody" style="flex:1;overflow-y:auto;padding:14px">
+                        <div style="font-size:11px;font-weight:600;color:var(--accent);margin-bottom:6px" id="mmDetailKind">DÜĞÜM</div>
+                        <h3 id="mmDetailTitle" style="font-size:18px;margin:0 0 12px 0;line-height:1.3;color:var(--text-primary)"></h3>
+                        <div id="mmDetailSummaryWrap" style="display:none;margin-bottom:14px">
+                            <div style="font-size:10px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Özet</div>
+                            <div id="mmDetailSummary" style="font-size:13px;line-height:1.6;color:var(--text-primary)"></div>
+                        </div>
+                        <div id="mmDetailQuoteWrap" style="display:none;margin-bottom:14px">
+                            <div style="font-size:10px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Belgeden alıntı</div>
+                            <blockquote id="mmDetailQuote" style="font-size:12px;line-height:1.55;color:var(--text-secondary);margin:0;padding:10px 12px;background:#f1f5f9;border-left:3px solid var(--accent);border-radius:4px;font-style:italic"></blockquote>
+                        </div>
+                    </div>
+                    <div style="padding:10px 14px;border-top:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap">
+                        <button onclick="mindmapAskInChat()" class="modal-btn" style="flex:1;width:auto;padding:8px 10px;font-size:12px;background:var(--accent)">💬 Sohbete Sor</button>
+                        <button onclick="mindmapDeepenNode()" class="modal-btn" style="flex:1;width:auto;padding:8px 10px;font-size:12px;background:#10b981">🔍 Daha Detaylı</button>
+                    </div>
+                </aside>
+            </div>
+            <div id="mindmapInfo" style="font-size:10px;color:var(--text-muted);text-align:right"></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="diagramModal" onclick="closeDiagramOnBg(event)">
+    <div class="modal" style="width:680px">
+        <div class="modal-header">
+            <span class="modal-title">📊 Mermaid Diyagram</span>
+            <button class="modal-close" onclick="closeDiagramModal()">×</button>
+        </div>
+        <div class="diagram-modal-body">
+            <textarea class="diagram-prompt-input" id="diagramPromptInput"
+                placeholder="Örn: RAG pipeline with chunking, embedding, FAISS, reranking and LLM"></textarea>
+            <button class="modal-btn" onclick="generateDiagram()" id="diagramGenerateBtn">📊 Diyagram Oluştur</button>
+            <div class="diagram-loading" id="diagramLoading"><div class="podcast-spinner"></div><div id="diagramLoadingText">Hazırlanıyor...</div></div>
+            <div class="diagram-error" id="diagramError"></div>
+            <div class="diagram-result" id="diagramResult">
+                <div class="diagram-render"><div id="mermaidRenderArea"></div></div>
+                <div class="diagram-prompt-used" id="diagramPromptUsed"></div>
+                <div class="code-box" id="mermaidCodeBox"></div>
+                <div style="display:flex;gap:7px;margin-top:8px">
+                    <button onclick="copyMermaidCode()" style="flex:1;padding:7px;border:1px solid var(--border);background:var(--bg);border-radius:6px;font-size:12px;font-family:inherit;cursor:pointer">⧉ Kodu Kopyala</button>
+                    <button onclick="generateDiagram()" style="flex:1;padding:7px;border:1px solid var(--border);background:var(--bg);border-radius:6px;font-size:12px;font-family:inherit;cursor:pointer">🔄 Yeniden</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="slidesModal" onclick="closeSlidesOnBg(event)">
+    <div class="modal" style="width:600px;max-width:96vw">
+        <div class="modal-header">
+            <span class="modal-title">Slayt Oluştur</span>
+            <button class="modal-close" onclick="closeSlidesModal()">×</button>
+        </div>
+        <div style="padding:4px 2px 10px">
+
+            <!-- Şablon seçimi -->
+            <div id="slidesStart">
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:14px;line-height:1.5">
+                    Belge içeriğinden <strong>offline</strong> sunum üretilir. Şablon seç, isteğe göre yönlendirme ekle.
+                </div>
+
+                <div style="font-size:11px;font-weight:600;color:var(--text-secondary);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px">Şablon</div>
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px" id="slideTemplateGrid">
+                    <label class="slide-tpl-card" data-tpl="notebook">
+                        <input type="radio" name="slideTemplate" value="notebook" checked style="display:none">
+                        <div class="slide-tpl-stripe" style="background:linear-gradient(135deg,#1a73e8,#0f479a)"></div>
+                        <div class="slide-tpl-name">NotebookLM</div>
+                        <div class="slide-tpl-desc">Açık mavi, akademik</div>
+                    </label>
+                    <label class="slide-tpl-card" data-tpl="dark">
+                        <input type="radio" name="slideTemplate" value="dark" style="display:none">
+                        <div class="slide-tpl-stripe" style="background:linear-gradient(135deg,#1a1d2e,#4f8eff)"></div>
+                        <div class="slide-tpl-name">Koyu</div>
+                        <div class="slide-tpl-desc">Karanlık, modern</div>
+                    </label>
+                    <label class="slide-tpl-card" data-tpl="minimal">
+                        <input type="radio" name="slideTemplate" value="minimal" style="display:none">
+                        <div class="slide-tpl-stripe" style="background:linear-gradient(135deg,#f7f8f9,#1a1a2e)"></div>
+                        <div class="slide-tpl-name">Minimal</div>
+                        <div class="slide-tpl-desc">Beyaz, sade</div>
+                    </label>
+                    <label class="slide-tpl-card" data-tpl="corporate">
+                        <input type="radio" name="slideTemplate" value="corporate" style="display:none">
+                        <div class="slide-tpl-stripe" style="background:linear-gradient(135deg,#1b356e,#c49300)"></div>
+                        <div class="slide-tpl-name">Kurumsal</div>
+                        <div class="slide-tpl-desc">Lacivert, resmi</div>
+                    </label>
+                    <label class="slide-tpl-card" data-tpl="vibrant">
+                        <input type="radio" name="slideTemplate" value="vibrant" style="display:none">
+                        <div class="slide-tpl-stripe" style="background:linear-gradient(135deg,#7c3aed,#f05c7a)"></div>
+                        <div class="slide-tpl-name">Canlı</div>
+                        <div class="slide-tpl-desc">Mor, yaratıcı</div>
+                    </label>
+                </div>
+
+                <!-- Kullanıcı yönlendirmeleri -->
+                <div style="font-size:11px;font-weight:600;color:var(--text-secondary);letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px">Ek Yönlendirme <span style="font-weight:400;text-transform:none;color:var(--text-muted)">(isteğe bağlı)</span></div>
+                <textarea id="slidesInstructions" placeholder="Örn: 5 slayt olsun · sadece bullet list kullan · karşılaştırma tablosu ekle · İngilizce yap..." style="width:100%;box-sizing:border-box;height:70px;resize:vertical;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;color:var(--text);background:var(--bg-secondary);outline:none;line-height:1.5" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'"></textarea>
+
+                <div style="margin-top:14px;text-align:center">
+                    <button class="modal-btn" onclick="generateSlides()" style="min-width:160px">Üret</button>
+                </div>
+            </div>
+
+            <!-- Yükleniyor -->
+            <div id="slidesLoading" class="podcast-status" style="display:none">
+                <div class="podcast-spinner"></div>
+                <div id="slidesLoadingText">LLM slayt planını hazırlıyor...</div>
+            </div>
+
+            <!-- Sonuç -->
+            <div id="slidesResult" style="display:none">
+                <div style="background:var(--accent-light);border:1px solid var(--accent);border-radius:10px;padding:14px 16px;margin:6px 0 12px">
+                    <div style="font-weight:700;color:var(--accent);font-size:14px;margin-bottom:4px" id="slidesTitle">—</div>
+                    <div style="font-size:12px;color:var(--text-secondary)" id="slidesMeta">—</div>
+                </div>
+                <div style="display:flex;gap:8px">
+                    <a id="slidesDownload" href="#" download
+                       style="flex:1;display:block;text-align:center;background:var(--accent);color:white;padding:11px 16px;border-radius:8px;text-decoration:none;font-weight:600;font-size:13px">
+                       ⬇️ .pptx İndir
+                    </a>
+                    <button onclick="resetSlidesModal()" style="padding:11px 16px;border:1px solid var(--border);border-radius:8px;background:var(--bg-secondary);color:var(--text);font-size:13px;cursor:pointer">Yeniden Üret</button>
+                </div>
+            </div>
+
+            <div id="slidesError" style="display:none;color:#c5221f;font-size:12px;padding:10px;background:#fce8e6;border-radius:7px;margin-top:10px"></div>
+        </div>
+    </div>
+</div>
+
+<style>
+.slide-tpl-card {
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color .15s, box-shadow .15s;
+    background: var(--bg-secondary);
+    user-select: none;
+}
+.slide-tpl-card:hover { border-color: var(--accent); }
+.slide-tpl-card.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(26,115,232,.18); }
+.slide-tpl-stripe { height: 36px; width: 100%; }
+.slide-tpl-name { font-size: 12px; font-weight: 700; color: var(--text); padding: 6px 8px 2px; }
+.slide-tpl-desc { font-size: 11px; color: var(--text-muted); padding: 0 8px 8px; }
+</style>
+
+<div class="modal-overlay" id="podcastModal" onclick="closePodcastOnBg(event)">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">🎙️ Sesli Özet</span>
+            <button class="modal-close" onclick="closePodcast()">×</button>
+        </div>
+        <div id="podcastLoading" class="podcast-status">
+            <div class="podcast-spinner"></div>
+            <div id="podcastLoadingText">Özet oluşturuluyor...</div>
+        </div>
+        <div id="podcastPlayer" style="display:none">
+            <div class="podcast-summary" id="podcastSummaryText"></div>
+            <div class="audio-controls">
+                <button class="play-btn" id="playBtn" onclick="togglePlay()">▶</button>
+                <div class="audio-progress">
+                    <div class="progress-bar-wrap" onclick="seekAudio(event)">
+                        <div class="progress-bar-fill" id="progressFill"></div>
+                    </div>
+                    <div class="audio-time"><span id="currentTime">0:00</span><span id="totalTime">0:00</span></div>
+                </div>
+            </div>
+            <audio id="podcastAudio" onended="onAudioEnd()" ontimeupdate="updateProgress()"></audio>
+        </div>
+        <div id="podcastError" style="display:none;color:#c5221f;font-size:12px;padding:10px;background:#fce8e6;border-radius:7px;margin-top:10px"></div>
+    </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// YARDIMCI FONKSİYONLAR
+// ═══════════════════════════════════════════════════════
+
+let latestMermaidCode = "";
+const ACTIVE_CHAT_ID = "{{ chat.id }}";
+const ACTIVE_FOLDER_ID = "{{ folder.id }}";
+
+function _scopedStorageKey(base) {
+    return base + '_' + ACTIVE_FOLDER_ID;
+}
+
+function escHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+
+// ── Markdown Parser ──────────────────────────────────────────────────────────
+function parseMarkdown(text) {
+    if (!text) return '';
+    text = stripTableBlock(text);
+    text = normalizeLooseTableBlocks(text);
+    let html = text;
+
+    // Kod blokları (önce işle, iç içe geçmesin)
+    const codeBlocks = [];
+    html = html.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = codeBlocks.length;
+        const safeLang = escHtml(lang || 'text');
+        const safeCode = escHtml(code.trim());
+        codeBlocks.push(
+            `<div class="code-block-wrap">` +
+            `<div class="code-block-header">` +
+            `<span class="code-lang-badge">${safeLang}</span>` +
+            `<button class="code-copy-btn" onclick="copyCodeBlock(this)">⧉ Kopyala</button>` +
+            `</div>` +
+            `<pre><code class="language-${lang||'plaintext'}">${safeCode}</code></pre>` +
+            `</div>`
+        );
+        return `\x00CODE${idx}\x00`;
+    });
+
+    // Markdown tablolarını HTML tablosuna çevir (kod bloklarından sonra, diğer markdown öncesi)
+    const tableBlocks = [];
+    html = html.replace(
+        /(^|\n)((?:\|[^\n]+\|\n)+\|[\s:\-|]+\|\n(?:\|[^\n]+\|(?:\n|$))+)/g,
+        (_, lead, tbl) => {
+            const rendered = renderMarkdownTable(tbl);
+            if (!rendered) return _;
+            const idx = tableBlocks.length;
+            tableBlocks.push(rendered);
+            return `${lead}\x00TBL${idx}\x00`;
+        }
+    );
+
+    // Satır içi kod
+    html = html.replace(/`([^`]+)`/g, '<span class="inline-code">$1</span>');
+
+    // Linkler  [metin](url)
+    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
+        const isPptx = href.endsWith('.pptx') || href.endsWith('.pdf');
+        const extra  = isPptx ? ` download` : ` target="_blank" rel="noopener"`;
+        return `<a href="${href}"${extra} style="color:var(--accent);text-decoration:underline">${label}</a>`;
+    });
+
+    // Başlıklar
+    html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+    html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+    html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+
+    // Kalın + italik
+    html = html.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+    html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+    // Blockquote
+    html = html.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>');
+
+    // HR
+    html = html.replace(/^---+$/gm, '<hr>');
+
+    // Numaralı liste
+    html = html.replace(/((?:^\d+\. .+\n?)+)/gm, (block) => {
+        const items = block.trim().split('\n').map(l => `<li>${l.replace(/^\d+\. /,'')}</li>`).join('');
+        return `<ol>${items}</ol>`;
+    });
+
+    // Madde listesi
+    html = html.replace(/((?:^[-*] .+\n?)+)/gm, (block) => {
+        const items = block.trim().split('\n').map(l => `<li>${l.replace(/^[-*] /,'')}</li>`).join('');
+        return `<ul>${items}</ul>`;
+    });
+
+    // Paragraflar
+    html = html.replace(/\n{2,}/g, '</p><p>');
+    html = '<p>' + html + '</p>';
+    html = html.replace(/<p>\s*(<(?:h[123]|ul|ol|blockquote|hr|div))/g, '$1');
+    html = html.replace(/(<\/(?:h[123]|ul|ol|blockquote|hr|div)>)\s*<\/p>/g, '$1');
+    html = html.replace(/<p><\/p>/g, '');
+    html = html.replace(/\n/g, '<br>');
+
+    // Kod bloklarını geri yerleştir
+    html = html.replace(/\x00CODE(\d+)\x00/g, (_, idx) => codeBlocks[+idx]);
+    // Tablo bloklarını geri yerleştir
+    html = html.replace(/\x00TBL(\d+)\x00/g, (_, idx) => tableBlocks[+idx]);
+
+    return `<div class="md-content">${html}</div>`;
+}
+
+// ── Markdown tablo → HTML ────────────────────────────────────────────────────
+function renderMarkdownTable(block) {
+    const lines = block.trim().split('\n').filter(l => l.trim().startsWith('|'));
+    if (lines.length < 2) return null;
+
+    const splitRow = (row) => row.replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+    const header = splitRow(lines[0]);
+    const separator = splitRow(lines[1]);
+    if (!separator.every(c => /^:?-+:?$/.test(c))) return null;
+
+    const aligns = separator.map(c => {
+        const l = c.startsWith(':'), r = c.endsWith(':');
+        if (l && r) return 'center';
+        if (r) return 'right';
+        return 'left';
+    });
+
+    const body = lines.slice(2).map(splitRow);
+
+    const th = header.map((h, i) =>
+        `<th style="text-align:${aligns[i]||'left'}">${inlineMd(h)}</th>`
+    ).join('');
+    const rows = body.map(r =>
+        `<tr>${r.map((c, i) => `<td style="text-align:${aligns[i]||'left'}">${inlineMd(c)}</td>`).join('')}</tr>`
+    ).join('');
+
+    return `<div class="md-table-wrap"><table class="md-table"><thead><tr>${th}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function inlineMd(s) {
+    if (!s) return '';
+    let r = escHtml(s);
+    r = r.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    r = r.replace(/\*(.+?)\*/g, '<em>$1</em>');
+    r = r.replace(/`([^`]+)`/g, '<span class="inline-code">$1</span>');
+    return r;
+}
+
+// "TABLO:name\n| a | b |\n..." gibi LLM çıktısını temizle → sadece markdown tablo bırak
+function normalizeLooseTableBlocks(text) {
+    // Başlıklı: TABLO:xxx \n | ... |
+    text = text.replace(
+        /(^|\n)\s*\*{0,2}TABLO\s*:\s*([^\n*]+?)\*{0,2}\s*\n(\s*\|[^\n]+\|(?:\n\s*\|[^\n]+\|)+)/gi,
+        (_, lead, title, tbl) => `${lead}\n**${title.trim()}**\n${tbl}\n`
+    );
+    return text;
+}
+
+function copyCodeBlock(btn) {
+    const code = btn.closest('.code-block-wrap').querySelector('code');
+    navigator.clipboard.writeText(code.innerText);
+    btn.innerText = '✓ Kopyalandı';
+    setTimeout(() => btn.innerText = '⧉ Kopyala', 1800);
+}
+
+// ── SVG Tablo ────────────────────────────────────────────────────────────────
+function stripTableBlock(text) {
+    return (text||'').replace(/\[TABLO:\w+\]\s*\{[\s\S]*?\}(\s*$|\s*\n)/gi, '').trim();
+}
+
+function extractTableBlock(text) {
+    const m = (text||'').match(/\[TABLO:(\w+)\]\s*(\{[\s\S]*?\})(\s*$|\s*\n|$)/i);
+    if (!m) return null;
+    try { return { type: m[1].toLowerCase(), data: JSON.parse(m[2]) }; }
+    catch(e) { return null; }
+}
+
+async function renderSvgTable(tableType, data, container) {
+    const loader = document.createElement('div');
+    loader.style.cssText = 'font-size:11px;color:var(--text-muted);padding:7px 0;display:flex;align-items:center;gap:7px';
+    loader.innerHTML = '<div class="podcast-spinner" style="width:18px;height:18px;border-width:2px"></div> Tablo oluşturuluyor...';
+    container.appendChild(loader);
+    try {
+        const res = await fetch('/render_table', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ table_type:tableType, data })
+        });
+        const result = await res.json();
+        loader.remove();
+        if (result.ok) {
+            const card = document.createElement('div');
+            card.className = 'svg-table-card';
+            const head = document.createElement('div');
+            head.className = 'svg-table-head';
+            const title = (data && data.title) ? data.title : 'Görsel tablo';
+            head.innerHTML = `<span>${escHtml(title)}</span><a href="${result.url}" download>SVG indir</a>`;
+            const wrap = document.createElement('div');
+            wrap.className = 'svg-table-wrap';
+            const img = document.createElement('img');
+            img.src = result.url + '?t=' + Date.now();
+            img.alt = 'Görsel Tablo';
+            wrap.appendChild(img);
+            card.appendChild(head);
+            card.appendChild(wrap);
+            container.appendChild(card);
+        }
+    } catch(e) { loader.remove(); console.warn('Tablo hatası:', e); }
+}
+
+// ── Token Bar ────────────────────────────────────────────────────────────────
+let tokenUpdateTimer = null;
+async function updateTokenBar() {
+    clearTimeout(tokenUpdateTimer);
+    tokenUpdateTimer = setTimeout(async () => {
+        const q = document.getElementById('queryInput').value;
+        const chatId = document.getElementById('chatIdInput').value;
+        const model = document.getElementById('selectedModel').value;
+        const fd = new FormData();
+        fd.append('question', q); fd.append('chat_id', chatId); fd.append('model', model);
+        try {
+            const res = await fetch('/token_info', { method:'POST', body:fd });
+            const info = await res.json();
+            const fill = document.getElementById('tokenFill');
+            const pct = document.getElementById('tokenPct');
+            fill.style.width = info.pct + '%';
+            pct.textContent = `${info.used.toLocaleString()} / ${info.limit.toLocaleString()} token`;
+            fill.className = 'token-bar-fill' + (info.pct>85?' danger': info.pct>65?' warn':'');
+        } catch(e) {}
+    }, 600);
+}
+
+// ── Prompt Şablonları ────────────────────────────────────────────────────────
+async function loadTemplates() {
+    try {
+        const res = await fetch('/prompt_templates');
+        const templates = await res.json();
+
+        // Boş ekrandaki grid
+        const grid = document.getElementById('templateGrid');
+        if (grid) {
+            grid.innerHTML = '';
+            templates.forEach(t => {
+                const btn = document.createElement('button');
+                btn.className = 'template-chip';
+                btn.innerHTML = `<span>${t.icon || '•'}</span><span>${t.label}</span>`;
+                btn.onclick = () => applyTemplate(t.prompt);
+                grid.appendChild(btn);
+            });
+        }
+
+        // Alt şerit
+        const chips = document.getElementById('templateChips');
+        if (chips) {
+            chips.innerHTML = '';
+            templates.forEach(t => {
+                const btn = document.createElement('button');
+                btn.className = 'tpl-chip';
+                btn.innerHTML = `<span>${t.icon || '•'}</span><span>${t.label}</span>`;
+                btn.onclick = () => applyTemplate(t.prompt);
+                chips.appendChild(btn);
+            });
+        }
+    } catch(e) { console.warn('Şablonlar yüklenemedi:', e); }
+}
+
+function applyTemplate(prompt) {
+    const inp = document.getElementById('queryInput');
+    inp.value = prompt;
+    autoResize(inp);
+    inp.focus();
+}
+
+// ═══════════════════════════════════════════════════════
+// SOHBET FONKSİYONLARI
+// ═══════════════════════════════════════════════════════
+
+async function createNewChat() {
+    const fd = new FormData();
+    fd.append('folder_id', ACTIVE_FOLDER_ID);
+    const res = await fetch('/new_chat', { method:'POST', body:fd });
+    const data = await res.json();
+    window.location.href = '/?chat_id=' + data.chat_id;
+}
+
+function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('deepresearch-theme', theme);
+    const btn = document.getElementById('themeBtn');
+    if (btn) btn.textContent = theme === 'dark' ? '◑' : '◐';
+}
+
+function toggleTheme() {
+    const current = document.documentElement.dataset.theme || 'light';
+    applyTheme(current === 'dark' ? 'light' : 'dark');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    applyTheme(localStorage.getItem('deepresearch-theme') || 'light');
+});
+function switchChat(id) { window.location.href = '/switch_chat/' + id; }
+
+async function deleteChatItem(e, id) {
+    e.stopPropagation();
+    if (!confirm('Bu sohbet silinsin mi?')) return;
+    const res = await fetch('/delete_chat/' + id, { method:'POST' });
+    if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        const el = document.getElementById('chat-item-' + id);
+        if (el) el.remove();
+        if (document.getElementById('chatIdInput').value === id) {
+            window.location.href = data.next_chat_id
+                ? '/?chat_id=' + encodeURIComponent(data.next_chat_id)
+                : '/folder/' + encodeURIComponent(ACTIVE_FOLDER_ID);
+        }
+    }
+}
+
+async function updateChatTitle(id) {
+    const res = await fetch('/get_chat_title/' + id);
+    const data = await res.json();
+    const el = document.getElementById('chat-title-' + id);
+    if (el) el.innerText = data.title;
+    const header = document.getElementById('chatHeaderTitle');
+    if (header) header.value = data.title;
+    const titleInput = document.getElementById('notebookTitleInput');
+    if (titleInput && document.activeElement !== titleInput) {
+        titleInput.value = data.title;
+        titleInput.title = data.title;
+    }
+}
+
+function handleTitleKey(event) {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        event.currentTarget.blur();
+    }
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        updateChatTitle(document.getElementById('chatIdInput').value);
+        event.currentTarget.blur();
+    }
+}
+
+function handleFolderTitleKey(event) {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        event.currentTarget.blur();
+    }
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        event.currentTarget.value = event.currentTarget.defaultValue || event.currentTarget.value;
+        event.currentTarget.blur();
+    }
+}
+
+async function saveFolderTitle() {
+    const input = document.getElementById('folderTitleInput');
+    const title = (input?.value || '').trim();
+    if (!input || !title) {
+        if (input) input.value = input.defaultValue || 'Yeni Klasor';
+        return;
+    }
+    if (title === input.defaultValue) return;
+    const fd = new FormData();
+    fd.append('title', title);
+    try {
+        const res = await fetch('/rename_folder/' + encodeURIComponent(ACTIVE_FOLDER_ID), { method:'POST', body:fd });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Klasor adi kaydedilemedi.');
+        input.value = data.title;
+        input.defaultValue = data.title;
+        input.title = data.title;
+    } catch (err) {
+        alert('Klasor adi kaydedilemedi.');
+        input.value = input.defaultValue || title;
+    }
+}
+
+async function saveNotebookTitle() {
+    const input = document.getElementById('notebookTitleInput');
+    const chatId = document.getElementById('chatIdInput').value;
+    const title = (input?.value || '').trim();
+    if (!input || !chatId || !title) {
+        updateChatTitle(chatId);
+        return;
+    }
+    const fd = new FormData();
+    fd.append('title', title);
+    try {
+        const res = await fetch('/rename_chat/' + chatId, { method:'POST', body:fd });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Başlık kaydedilemedi.');
+        input.value = data.title;
+        input.title = data.title;
+        const header = document.getElementById('chatHeaderTitle');
+        if (header) header.value = data.title;
+    } catch (err) {
+        alert('Defter adı kaydedilemedi.');
+        updateChatTitle(chatId);
+    }
+}
+
+async function deleteCurrentNotebook() {
+    const chatId = document.getElementById('chatIdInput').value;
+    if (!chatId || !confirm('Bu defter tamamen silinsin mi?')) return;
+    const res = await fetch('/delete_chat/' + chatId, { method:'POST' });
+    if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        window.location.href = data.next_chat_id
+            ? '/?chat_id=' + encodeURIComponent(data.next_chat_id)
+            : '/folder/' + encodeURIComponent(ACTIVE_FOLDER_ID);
+    } else {
+        alert('Defter silinemedi.');
+    }
+}
+
+async function deleteSource(e, name) {
+    e.stopPropagation();
+    if (!confirm(`"${name}" bu defterden çıkarılsın mı?`)) return;
+    const fd = new FormData(); fd.append('source', name);
+    try {
+        const res = await fetch('/delete_source', { method:'POST', body:fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error||'Hata');
+        document.querySelectorAll('.source-item').forEach(item => {
+            if (item.querySelector('.source-name')?.getAttribute('title')===name) item.remove();
+        });
+        document.getElementById('sourceCount').innerText = document.querySelectorAll('.source-item').length + ' kaynak';
+    } catch(err) { alert('Hata: '+err.message); }
+}
+
+function filterSources(q) {
+    document.querySelectorAll('.source-item').forEach(item => {
+        const name = item.querySelector('.source-name')?.textContent||'';
+        item.style.display = name.toLowerCase().includes(q.toLowerCase()) ? '' : 'none';
+    });
+}
+
+async function clearHistory() {
+    await fetch('/clear_history', { method:'POST' });
+    document.getElementById('chatBody').innerHTML = `
+        <div class="empty-state" id="emptyState">
+            <img class="brand-empty-icon" src="/static/images/deepresearch-mark.png?v=3" alt="">
+            <h3>Sormaya hazır mısın?</h3>
+            <p>Sol panelden kaynak ekle, sorunuzu yazın veya bir şablon seçin.</p>
+            <div class="template-grid" id="templateGrid"></div>
+        </div>`;
+    loadTemplates();
+}
+
+function selectModel(el) {
+    document.querySelectorAll('.model-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('selectedModel').value = el.dataset.model;
+}
+
+function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function handleUploadSelect(input) {
+    if (!input.files || !input.files.length) return;
+    const fileName = input.files[0].name || 'dosya';
+    const zone = document.getElementById('uploadZone');
+    const icon = document.getElementById('uploadIcon');
+    const text = document.getElementById('uploadText');
+    const status = document.getElementById('uploadStatus');
+    const statusText = document.getElementById('uploadStatusText');
+    zone?.classList.add('uploading');
+    if (icon) icon.textContent = '';
+    if (text) text.textContent = 'Yukleniyor...';
+    if (statusText) statusText.textContent = fileName + ' yukleniyor ve indeksleniyor...';
+    status?.classList.add('show');
+    input.disabled = true;
+    document.getElementById('uploadForm').submit();
+}
+
+function handleKey(e) {
+    if (e.key==='Enter' && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById('ragForm').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+    }
+}
+
+function toggleAll(master) {
+    document.querySelectorAll('.source-item input[type="checkbox"]').forEach(cb => {
+        cb.checked = master.checked;
+        cb.closest('.source-item').classList.toggle('selected', master.checked);
+    });
+}
+
+function toggleSource(e, item) {
+    if (e.target.closest('.delete-btn')) return;
+    const cb = item.querySelector('input[type="checkbox"]');
+    cb.checked = !cb.checked;
+    item.classList.toggle('selected', cb.checked);
+}
+
+function getSelectedSource() {
+    const allCbs     = [...document.querySelectorAll('.source-item input[type="checkbox"]')];
+    const checkedCbs = allCbs.filter(cb => cb.checked);
+    // Tümü seçili veya hiçbiri seçili → filtre yok (tüm belgeler taranır)
+    if (checkedCbs.length === 0 || checkedCbs.length === allCbs.length) return '';
+    // Bir kısmı seçili → virgülle ayrılmış kaynak yollarını gönder
+    return checkedCbs
+        .map(cb => cb.closest('.source-item').querySelector('.source-name').getAttribute('title'))
+        .join(',');
+}
+
+// ── Mesaj Düzenleme ──────────────────────────────────────────────────────────
+function editMessage(btn) {
+    const msgEl = btn.closest('.chat-msg');
+    const bubble = msgEl.querySelector('.bubble');
+    const originalText = bubble.innerText;
+
+    bubble.style.display = 'none';
+    const actions = msgEl.querySelector('.bubble-actions');
+    if (actions) actions.style.display = 'none';
+
+    const textarea = document.createElement('textarea');
+    textarea.className = 'edit-area';
+    textarea.value = originalText;
+
+    const editActions = document.createElement('div');
+    editActions.className = 'edit-actions';
+    editActions.innerHTML = `
+        <button class="edit-save-btn" onclick="saveEdit(this)">✓ Gönder</button>
+        <button class="edit-cancel-btn" onclick="cancelEdit(this)">İptal</button>`;
+
+    msgEl.appendChild(textarea);
+    msgEl.appendChild(editActions);
+    textarea.focus();
+    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+}
+
+function cancelEdit(btn) {
+    const msgEl = btn.closest('.chat-msg');
+    msgEl.querySelector('.bubble').style.display = '';
+    const actions = msgEl.querySelector('.bubble-actions');
+    if (actions) actions.style.display = '';
+    msgEl.querySelector('.edit-area')?.remove();
+    msgEl.querySelector('.edit-actions')?.remove();
+}
+
+function saveEdit(btn) {
+    const msgEl = btn.closest('.chat-msg');
+    const textarea = msgEl.querySelector('.edit-area');
+    const newText = textarea.value.trim();
+    if (!newText) return;
+
+    // Mesajı güncelle
+    const bubble = msgEl.querySelector('.bubble');
+    bubble.innerText = newText;
+    bubble.style.display = '';
+    const actions = msgEl.querySelector('.bubble-actions');
+    if (actions) actions.style.display = '';
+    msgEl.querySelector('.edit-area')?.remove();
+    msgEl.querySelector('.edit-actions')?.remove();
+
+    // Bu mesajdan sonraki tüm asistan cevaplarını sil ve yeniden gönder
+    const chatBody = document.getElementById('chatBody');
+    let el = msgEl.nextElementSibling;
+    while (el) { const next = el.nextElementSibling; el.remove(); el = next; }
+
+    // Input'a yaz ve gönder
+    document.getElementById('queryInput').value = newText;
+    document.getElementById('ragForm').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+}
+
+// ── Regenerate ───────────────────────────────────────────────────────────────
+async function regenerateMsg(btn) {
+    const asstMsg = btn.closest('.chat-msg');
+    const chatBody = document.getElementById('chatBody');
+    const chatId = document.getElementById('chatIdInput').value;
+    const model = document.getElementById('selectedModel').value;
+
+    // Eski cevabı temizle
+    asstMsg.querySelector('.bubble').innerHTML = '<span class="cursor-blink"></span>';
+    asstMsg.querySelector('.bubble-actions').style.opacity = '0';
+
+    const fd = new FormData();
+    fd.append('chat_id', chatId);
+    fd.append('model', model);
+    fd.append('topk_rag', document.getElementById('topkInput').value);
+    fd.append('source', getSelectedSource());
+
+    try {
+        const response = await fetch('/regenerate', { method:'POST', body:fd });
+        if (!response.ok) throw new Error('Hata');
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let rawText = '';
+        const bubble = asstMsg.querySelector('.bubble');
+        bubble.className = 'bubble assistant';
+        const writer = createStreamWriter(bubble, chatBody);
+
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            const piece = decoder.decode(value, { stream: true });
+            rawText += piece;
+            writer.push(piece);
+        }
+        await writer.finish();
+
+        // Syntax highlight
+        bubble.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+
+        // SVG tablo
+        const tblock = extractTableBlock(rawText);
+        if (tblock) await renderSvgTable(tblock.type, tblock.data, asstMsg);
+
+        asstMsg.querySelector('.bubble-actions').style.opacity = '';
+    } catch(e) {
+        asstMsg.querySelector('.bubble').innerText = '❌ Hata: ' + e.message;
+    }
+}
+
+// ── Ana Streaming ────────────────────────────────────────────────────────────
+function createStreamWriter(bubble, chatBody) {
+    let visibleText = '';
+    let pending = '';
+    let running = false;
+    let lastRender = 0;
+
+    const render = (force=false) => {
+        const now = performance.now();
+        if (!force && now - lastRender < 45) return;
+        bubble.innerHTML = parseMarkdown(visibleText) + '<span class="cursor-blink"></span>';
+        chatBody.scrollTop = chatBody.scrollHeight;
+        lastRender = now;
+    };
+
+    const step = () => {
+        if (!pending) {
+            running = false;
+            render(true);
+            return;
+        }
+        const take = Math.max(1, Math.min(pending.length, pending.length > 160 ? 10 : 4));
+        visibleText += pending.slice(0, take);
+        pending = pending.slice(take);
+        render(false);
+        setTimeout(step, 14);
+    };
+
+    return {
+        push(piece) {
+            if (!piece) return;
+            if (piece.includes('\x00__CLEAR__\x00')) {
+                visibleText = '';
+                pending = piece.split('\x00__CLEAR__\x00').pop();
+                bubble.innerHTML = '<span class="cursor-blink"></span>';
+            } else {
+                pending += piece;
+            }
+            if (!running) {
+                running = true;
+                step();
+            }
+        },
+        finish() {
+            return new Promise(resolve => {
+                const wait = () => {
+                    if (!pending && !running) {
+                        bubble.innerHTML = parseMarkdown(visibleText);
+                        chatBody.scrollTop = chatBody.scrollHeight;
+                        resolve();
+                    } else {
+                        setTimeout(wait, 20);
+                    }
+                };
+                wait();
+            });
+        }
+    };
+}
+
+async function startStreaming(event) {
+    event.preventDefault();
+    const queryEl = document.getElementById('queryInput');
+    const submitBtn = document.getElementById('submitBtn');
+    const chatBody = document.getElementById('chatBody');
+    const query = queryEl.value.trim();
+    if (!query) return;
+
+    document.getElementById('emptyState')?.remove();
+    chatBody.appendChild(createUserBubble(query));
+    queryEl.value = '';
+    queryEl.style.height = 'auto';
+
+    const asstMsg = document.createElement('div');
+    asstMsg.className = 'chat-msg assistant';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble assistant cursor-blink';
+
+    const meta = document.createElement('div');
+    meta.className = 'bubble-meta';
+
+    const modelNames = { qwen:'Qwen 2.5', llama:'Llama 3.2', phi3:'Phi-3' };
+    const activeModel = modelNames[document.getElementById('selectedModel').value]||'Model';
+    meta.innerText = `${activeModel} · Düşünüyor...`;
+
+    asstMsg.appendChild(bubble);
+    asstMsg.appendChild(meta);
+    chatBody.appendChild(asstMsg);
+    chatBody.scrollTop = chatBody.scrollHeight;
+    submitBtn.disabled = true;
+
+    const chatId = document.getElementById('chatIdInput').value;
+    const fd = new FormData();
+    fd.append('query', query);
+    fd.append('topk_rag', document.getElementById('topkInput').value);
+    fd.append('source', getSelectedSource());
+    fd.append('model', document.getElementById('selectedModel').value);
+    fd.append('chat_id', chatId);
+
+    try {
+        const startRes = await fetch('/rag_task_start', { method:'POST', body:fd });
+        const startData = await startRes.json().catch(() => ({}));
+        if (!startRes.ok || !startData.ok) throw new Error(startData.error || 'Sunucu hatasi');
+
+        bubble.classList.remove('cursor-blink');
+        meta.innerText = `${activeModel} · Arka planda üretiliyor...`;
+
+        let task = null;
+        for (;;) {
+            await new Promise(resolve => setTimeout(resolve, 900));
+            const statusRes = await fetch('/task_status/' + encodeURIComponent(startData.task_id));
+            task = await statusRes.json();
+            if (!statusRes.ok || task.ok === false) throw new Error(task.error || 'Gorev durumu alinamadi');
+            if (task.status === 'error') throw new Error(task.error || 'Uretim hatasi');
+            if (task.status === 'done') break;
+            meta.innerText = `${activeModel} · ${task.progress || 'Arka planda üretiliyor...'}`;
+        }
+
+        let rawText = (task.result && task.result.text) || '';
+        const writer = createStreamWriter(bubble, chatBody);
+        writer.push(rawText);
+        await writer.finish();
+
+        // Syntax highlighting
+        bubble.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+
+        // SVG Tablo
+        const tblock = extractTableBlock(rawText);
+        if (tblock) await renderSvgTable(tblock.type, tblock.data, asstMsg);
+
+        const now = new Date();
+        meta.innerText = `${activeModel} · ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+        updateChatTitle(chatId);
+
+        // Aksiyon butonları
+        const actions = document.createElement('div');
+        actions.className = 'bubble-actions';
+        actions.innerHTML = `
+            <button class="regen-btn" onclick="regenerateMsg(this)">🔄 Yeniden oluştur</button>
+            <button onclick="copyText(this)">⧉ Kopyala</button>
+            <button onclick="saveNote(this)">📌 Kaydet</button>
+            <button onclick="likeMsg(this,'up')">👍</button>
+            <button onclick="likeMsg(this,'down')">👎</button>`;
+        asstMsg.appendChild(actions);
+
+        updateTokenBar();
+
+    } catch(err) {
+        bubble.innerText = '❌ Hata: ' + err.message;
+        meta.innerText = 'Hata oluştu';
+    } finally {
+        submitBtn.disabled = false;
+        chatBody.scrollTop = chatBody.scrollHeight;
+    }
+}
+
+function createUserBubble(text) {
+    const wrap = document.createElement('div');
+    wrap.className = 'chat-msg user';
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble user';
+    bubble.innerText = text;
+    const meta = document.createElement('div');
+    meta.className = 'bubble-meta';
+    const now = new Date();
+    meta.innerText = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+    const actions = document.createElement('div');
+    actions.className = 'bubble-actions';
+    actions.innerHTML = `<button onclick="editMessage(this)">✏️ Düzenle</button>`;
+    wrap.appendChild(bubble); wrap.appendChild(meta); wrap.appendChild(actions);
+    return wrap;
+}
+
+function copyText(btn) {
+    const bubble = btn.closest('.chat-msg').querySelector('.bubble');
+    navigator.clipboard.writeText(bubble.innerText);
+    btn.innerText = '✓';
+    setTimeout(() => btn.innerText = '⧉ Kopyala', 1500);
+}
+
+function saveNote(btn) {
+    btn.innerText = '✅ Kaydedildi';
+    setTimeout(() => btn.innerText = '📌 Kaydet', 2000);
+}
+
+function likeMsg(btn, dir) {
+    btn.innerText = dir==='up' ? '👍✓' : '👎✓';
+    btn.disabled = true;
+}
+
+// ═══════════════════════════════════════════════════════
+// DİYAGRAM + PODCAST
+// ═══════════════════════════════════════════════════════
+
+function openDiagramModal() {
+    if (!arguments.length) _forcedDiagramType = '';
+    document.getElementById('diagramModal').classList.add('open');
+    document.getElementById('diagramResult').style.display = 'none';
+    document.getElementById('diagramError').style.display = 'none';
+    document.getElementById('diagramLoading').style.display = 'none';
+    document.getElementById('diagramPromptInput').focus();
+}
+function closeDiagramModal() { document.getElementById('diagramModal').classList.remove('open'); }
+function closeDiagramOnBg(e) { if (e.target===document.getElementById('diagramModal')) closeDiagramModal(); }
+
+async function renderMermaid(code) {
+    const target = document.getElementById('mermaidRenderArea');
+    target.innerHTML = '';
+    const { svg } = await window.mermaid.render('mermaid_' + Date.now(), code);
+    target.innerHTML = svg;
+}
+
+async function generateDiagram() {
+    const prompt = document.getElementById('diagramPromptInput').value.trim();
+    const loadingEl = document.getElementById('diagramLoading');
+    const errorEl = document.getElementById('diagramError');
+    const resultEl = document.getElementById('diagramResult');
+    const codeBoxEl = document.getElementById('mermaidCodeBox');
+    const btnEl = document.getElementById('diagramGenerateBtn');
+    if (!prompt) { errorEl.style.display='block'; errorEl.innerText='❌ Açıklama girin.'; return; }
+    loadingEl.style.display='block'; errorEl.style.display='none'; resultEl.style.display='none'; btnEl.disabled=true;
+    const fd = new FormData();
+    fd.append('prompt', prompt);
+    fd.append('model', document.getElementById('selectedModel').value);
+    try { fd.append('source', getSelectedSource() || ''); } catch(e){}
+    if (_forcedDiagramType) fd.append('diagram_type', _forcedDiagramType);
+    try {
+        const res = await fetch('/generate_diagram', { method:'POST', body:fd });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error||'Üretilemedi');
+        latestMermaidCode = data.diagram||'';
+        await renderMermaid(latestMermaidCode);
+        codeBoxEl.textContent = latestMermaidCode;
+        document.getElementById('diagramPromptUsed').innerText = '✨ ' + prompt;
+        resultEl.style.display = 'block';
+    } catch(err) { errorEl.style.display='block'; errorEl.innerText='❌ '+err.message; }
+    finally { loadingEl.style.display='none'; btnEl.disabled=false; }
+}
+
+function copyMermaidCode() {
+    if (!latestMermaidCode) return;
+    navigator.clipboard.writeText(latestMermaidCode);
+    alert('Mermaid kodu kopyalandı.');
+}
+
+// ── Slayt Üretici ────────────────────────────────────────────────────────────
+function openSlidesModal() {
+    document.getElementById('slidesModal').classList.add('open');
+    resetSlidesModal();
+}
+function closeSlidesModal() {
+    document.getElementById('slidesModal').classList.remove('open');
+}
+function closeSlidesOnBg(e) {
+    if (e.target === document.getElementById('slidesModal')) closeSlidesModal();
+}
+function resetSlidesModal() {
+    document.getElementById('slidesLoading').style.display = 'none';
+    document.getElementById('slidesResult').style.display = 'none';
+    document.getElementById('slidesError').style.display = 'none';
+    document.getElementById('slidesStart').style.display = 'block';
+}
+
+// Şablon kartı seçimi
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.slide-tpl-card').forEach(card => {
+        card.addEventListener('click', () => {
+            document.querySelectorAll('.slide-tpl-card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            card.querySelector('input[type=radio]').checked = true;
+        });
+    });
+    // İlk kartı seçili göster
+    const first = document.querySelector('.slide-tpl-card');
+    if (first) first.classList.add('selected');
+});
+
+// ─── Üretimler Paneli (Studio entegre, polling flash'sız) ───
+const _taskPollers = {};
+const _taskLastSig = {};   // son render imzası — değişmediyse DOM'a dokunma
+const _podcastChatSaves = new Set();
+const _podcastStartLocks = new Set();
+
+function _escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => (
+        {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+    ));
+}
+
+function _taskIcon(type) {
+    if (type === 'podcast') return '🎙️';
+    if (type === 'mindmap') return '🧠';
+    if (type === 'report') return '📝';
+    return '🖼️';
+}
+
+function _statusLabel(t) {
+    const s = t.status || 'running';
+    if (s === 'done')     return 'Hazır';
+    if (s === 'error')    return 'Hata';
+    if (s === 'queued')   return 'Kuyrukta';
+    if (s === 'waiting')  return 'LLM bekliyor';
+    return 'Üretiliyor';
+}
+
+function _taskBodyHtml(tid, t) {
+    const s = t.status || 'running';
+    if (s === 'done' && t.result) {
+        if (t.type === 'mindmap') {
+            return `<div class="task-actions">
+                <button class="task-btn-primary" onclick="_viewMindmapFromTask('${tid}')">👁 Görüntüle</button>
+                <button class="task-btn-secondary" onclick="_downloadMindmapFromTask('${tid}')">⬇ SVG İndir</button>
+                <button class="task-btn-secondary" onclick="_dismissTask('${tid}')">Kapat</button>
+            </div>`;
+        }
+        if (t.type === 'slides') {
+            const r = t.result;
+            return `<div class="task-actions">
+                <a class="task-btn-primary" href="${r.url}" download="${_escapeHtml(r.title||'sunum')}.pptx">⬇️ İndir</a>
+                <button class="task-btn-secondary" onclick="_dismissTask('${tid}')">Kapat</button>
+            </div>`;
+        }
+        if (t.type === 'report') {
+            const r = t.result;
+            return `<div style="font-size:10px;color:var(--text-muted);margin:6px 0">Word raporu · seçili belgeye dayalı</div>
+            <div class="task-actions">
+                <a class="task-btn-primary" href="${r.url}" download="${_escapeHtml(r.filename || 'rapor.docx')}">DOCX İndir</a>
+                <button class="task-btn-secondary" onclick="_dismissTask('${tid}')">Kapat</button>
+            </div>`;
+        }
+        if (t.type === 'podcast') {
+            const r = t.result;
+            const modeLabel = r.tts_mode === 'silero' ? '🎙️ Silero TTS (yerel)' :
+                (r.tts_mode === 'piper' ? '🔊 Piper TTS (yerel)' : '🔊 pyttsx3 (fallback)');
+            const segInfo   = r.seg_count ? ` · ${r.seg_count} konuşma` : '';
+            const chatLink = r.chat_id ? `<a class="task-btn-secondary" href="/?chat_id=${encodeURIComponent(r.chat_id)}">Metni Sohbette Aç</a>` : '';
+            return `<audio controls src="${r.audio_url}" style="width:100%;margin:8px 0"></audio>
+            <div style="font-size:10px;color:var(--text-muted);margin-bottom:6px">${modeLabel}${segInfo}</div>
+            <div class="task-actions">
+                <button class="task-btn-primary" onclick="_openPodcastFromTask('${tid}')">Metni ve Sesi Ac</button>
+                <a class="task-btn-secondary" href="${r.audio_url}" download>Ses Dosyasını İndir</a>
+                ${chatLink}
+                <button class="task-btn-secondary" onclick="_dismissTask('${tid}')">Kapat</button>
+            </div>`;
+        }
+    }
+    if (s === 'error') {
+        return `<div class="task-actions">
+            <button class="task-btn-secondary" onclick="_dismissTask('${tid}')">Kapat</button>
+        </div>`;
+    }
+    return ''; // queued/waiting/running için actions yok
+}
+
+function _updateTaskPanelVisibility() {
+    const panel = document.getElementById('taskPanel');
+    const label = document.getElementById('taskPanelLabel');
+    if (!panel || !label) return;
+    label.style.display = panel.children.length > 0 ? 'block' : 'none';
+}
+
+function _insertNewTaskCard(tid, t) {
+    const panel = document.getElementById('taskPanel');
+    const status = t.status || 'queued';
+    const icon   = _taskIcon(t.type);
+    const title  = _escapeHtml(t.title || (t.type === 'podcast' ? 'Sesli özet' : 'Sunum'));
+    const meta   = _escapeHtml(t.progress || _statusLabel(t));
+    const errMsg = _escapeHtml(t.error || '');
+
+    // Tek seferlik animasyonlu render — iskelet + dinamik alanlar ayrı
+    const card = document.createElement('div');
+    card.id = 'taskCard-' + tid;
+    card.className = 'task-card task-card-in ' + status;
+    card.innerHTML = `
+        <div class="task-row">
+            <div class="task-icon">${icon}</div>
+            <div class="task-main">
+                <div class="task-title" data-field="title">${title}</div>
+                <div class="task-meta">
+                    <span class="task-status-dot"></span>
+                    <span data-field="meta">${meta}</span>
+                </div>
+            </div>
+            <button class="task-close" onclick="_dismissTask('${tid}')" title="Kapat">×</button>
+        </div>
+        <div data-field="body">${_taskBodyHtml(tid, t)}</div>
+    `;
+    panel.appendChild(card);
+    // Animasyon class'ını insert sonrası kaldır (bir daha tetiklenmesin)
+    setTimeout(() => card.classList.remove('task-card-in'), 400);
+    _updateTaskPanelVisibility();
+}
+
+function _updateTaskCardInPlace(card, tid, t) {
+    const newStatus = t.status || 'running';
+    // Status class güncelle (yalnız farkı)
+    ['queued','waiting','running','done','error'].forEach(c => card.classList.remove(c));
+    card.classList.add(newStatus);
+
+    // Meta text güncelle
+    const metaEl = card.querySelector('[data-field="meta"]');
+    if (metaEl) {
+        const metaText = (newStatus === 'done' || newStatus === 'error')
+            ? _statusLabel(t)
+            : (t.progress || _statusLabel(t));
+        if (metaEl.textContent !== metaText) metaEl.textContent = metaText;
+    }
+
+    // Title (nadiren değişir ama yine de)
+    const titleEl = card.querySelector('[data-field="title"]');
+    const newTitle = t.title || (t.type === 'podcast' ? 'Sesli özet' : 'Sunum');
+    if (titleEl && titleEl.textContent !== newTitle) titleEl.textContent = newTitle;
+
+    // Body (actions/audio) — sadece done/error'a geçince doldurulur
+    const bodyEl = card.querySelector('[data-field="body"]');
+    if (bodyEl) {
+        const newBody = _taskBodyHtml(tid, t);
+        if (bodyEl.innerHTML !== newBody) bodyEl.innerHTML = newBody;
+    }
+}
+
+function _upsertTaskCard(tid, t) {
+    // İmza: status + progress + error — bunlar aynıysa DOM'a hiç dokunma
+    const sig = [t.status, t.progress, t.error, (t.result && t.result.url) || (t.result && t.result.audio_url) || ''].join('|');
+    if (_taskLastSig[tid] === sig) return;
+    _taskLastSig[tid] = sig;
+
+    const existing = document.getElementById('taskCard-' + tid);
+    if (existing) {
+        _updateTaskCardInPlace(existing, tid, t);
+    } else {
+        _insertNewTaskCard(tid, t);
+    }
+}
+
+async function _savePodcastScriptAsChat(tid, t) {
+    if (!t || t.status !== 'done' || t.type !== 'podcast' || !t.result || !t.result.script) return;
+    if (t.result.chat_id || _podcastChatSaves.has(tid)) return;
+    _podcastChatSaves.add(tid);
+    try {
+        const fd = new FormData();
+        fd.append('new_chat', '0');
+        fd.append('chat_id', ACTIVE_CHAT_ID);
+        fd.append('summary', t.result.script);
+        fd.append('title', t.title || 'Podcast Metni');
+        const res = await fetch('/save_podcast_to_chat', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (data.ok && data.chat_id) {
+            t.result.chat_id = data.chat_id;
+            _taskLastSig[tid] = '';
+            _upsertTaskCard(tid, t);
+        }
+    } catch(e) {
+        console.warn('Podcast metni sohbete kaydedilemedi:', e);
+    }
+}
+
+function _dismissTask(tid) {
+    if (_taskPollers[tid]) { clearTimeout(_taskPollers[tid]); delete _taskPollers[tid]; }
+    delete _taskLastSig[tid];
+    const el = document.getElementById('taskCard-' + tid);
+    if (el) el.remove();
+    _updateTaskPanelVisibility();
+}
+
+async function _pollTask(tid) {
+    try {
+        const res = await fetch('/task_status/' + tid);
+        const t = await res.json();
+        if (!t.ok) return;
+        _upsertTaskCard(tid, t);
+        if (t.status === 'done' || t.status === 'error') {
+            delete _taskPollers[tid];
+            if (t.status === 'done' && t.type === 'podcast') {
+                await _savePodcastScriptAsChat(tid, t);
+            }
+            if (t.status === 'done' && t.type === 'slides') {
+                const chatId = document.getElementById('chatIdInput')?.value;
+                if (chatId && typeof updateChatTitle === 'function') updateChatTitle(chatId);
+            }
+            _reloadChatForCompletedQa(t);
+            return;
+        }
+    } catch (e) { /* sessizce devam */ }
+    _taskPollers[tid] = setTimeout(() => _pollTask(tid), 2500);
+}
+
+function _startTaskTracking(tid, initial) {
+    _upsertTaskCard(tid, initial);
+    _pollTask(tid);
+}
+
+// ─── Task rehydration (sayfa yenilenince tasklar kaybolmasın) ───
+const _DISMISSED_KEY = _scopedStorageKey('tez_dismissed_tasks_v1');
+const _DONE_STORE_KEY = _scopedStorageKey('tez_done_tasks_v1');  // tamamlanan task'ları localStorage'da sakla
+
+function _getDismissed() {
+    try { return JSON.parse(localStorage.getItem(_DISMISSED_KEY) || '[]'); }
+    catch(e){ return []; }
+}
+function _addDismissed(tid) {
+    const s = _getDismissed();
+    if (!s.includes(tid)) { s.push(tid); localStorage.setItem(_DISMISSED_KEY, JSON.stringify(s.slice(-50))); }
+}
+function _getDoneStore() {
+    try { return JSON.parse(localStorage.getItem(_DONE_STORE_KEY) || '[]'); }
+    catch(e){ return []; }
+}
+function _saveDoneTask(t) {
+    const arr = _getDoneStore().filter(x => x.id !== t.id);
+    arr.unshift({
+        id: t.id, type: t.type, title: t.title, status: t.status,
+        result: t.result, error: t.error,
+        created_at: t.created_at || (Date.now()/1000),
+        finished_at: Date.now()/1000
+    });
+    localStorage.setItem(_DONE_STORE_KEY, JSON.stringify(arr.slice(0, 20)));
+}
+
+function _reloadChatForCompletedQa(t) {
+    if (!t || t.status !== 'done' || t.type !== 'qa' || t.chat_id !== ACTIVE_CHAT_ID) return;
+    const key = _scopedStorageKey('tez_qa_reloaded_' + t.id);
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+    window.location.href = '/?chat_id=' + encodeURIComponent(ACTIVE_CHAT_ID);
+}
+
+// _dismissTask patch — localStorage'a da ekle
+const _origDismissTask = _dismissTask;
+_dismissTask = function(tid) {
+    const el = document.getElementById('taskCard-' + tid);
+    const isActive = el && !(el.classList.contains('done') || el.classList.contains('error'));
+    if (!isActive) {
+        _addDismissed(tid);
+    // done store'dan da kaldır
+    const arr = _getDoneStore().filter(x => x.id !== tid);
+        localStorage.setItem(_DONE_STORE_KEY, JSON.stringify(arr));
+    }
+    _origDismissTask(tid);
+    if (isActive) {
+        _taskPollers[tid] = setTimeout(() => _pollTask(tid), 2500);
+    }
+};
+
+// _pollTask içindeki done branch'ine ek: localStorage'a kaydet
+const _origPollTask = _pollTask;
+_pollTask = async function(tid) {
+    try {
+        const res = await fetch('/task_status/' + tid);
+        const t = await res.json();
+        if (!t.ok) return;
+        _upsertTaskCard(tid, t);
+        if (t.status === 'done' || t.status === 'error') {
+            delete _taskPollers[tid];
+            if (t.status === 'done' && t.type === 'podcast') {
+                await _savePodcastScriptAsChat(tid, t);
+            }
+            _saveDoneTask(t);
+            if (typeof _archiveTaskArtifact === 'function') {
+                _archiveTaskArtifact(t);
+            } else if (t.status === 'done' && t.result) {
+                if (t.type === 'podcast' && t.result.audio_url) {
+                    _saveArtifact('audio', {
+                        title:    t.title || 'Sesli Özet',
+                        audioUrl: t.result.audio_url
+                    });
+                } else if (t.type === 'slides' && t.result.url) {
+                    _saveArtifact('slides', {
+                        title:       t.title || 'Slayt Sunusu',
+                        downloadUrl: t.result.url,
+                        filename:    (t.result.title || 'sunum') + '.pptx'
+                    });
+                } else if (t.type === 'report' && t.result.url) {
+                    _saveArtifact('report', {
+                        title:       t.result.title || t.title || 'Word Raporu',
+                        downloadUrl: t.result.url,
+                        filename:    t.result.filename || 'rapor.docx'
+                    });
+                } else if (t.type === 'mindmap' && t.result && t.result.mermaid) {
+                    const src = (t.result.source || '').replace(/\.txt$/i,'').replace(/\.[^.]+$/,'');
+                    _saveArtifact('mindmap', {
+                        title:   (src || 'Belge') + ' — Zihin Haritası',
+                        mermaid: t.result.mermaid,
+                        spec:    t.result.spec || null,
+                        source:  src,
+                    });
+                }
+            }
+            if (t.status === 'done' && t.type === 'slides') {
+                const chatId = document.getElementById('chatIdInput')?.value;
+                if (chatId && typeof updateChatTitle === 'function') updateChatTitle(chatId);
+            }
+            _reloadChatForCompletedQa(t);
+            return;
+        }
+    } catch(e) {}
+    _taskPollers[tid] = setTimeout(() => _pollTask(tid), 2500);
+};
+
+async function _rehydrateTasks() {
+    const dismissed = new Set(_getDismissed());
+    // 1) Sunucudaki aktif + son biten tasklar
+    try {
+        const res = await fetch('/task_list?folder_id=' + encodeURIComponent(ACTIVE_FOLDER_ID));
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.tasks)) {
+            for (const t of data.tasks) {
+                const isDismissed = dismissed.has(t.id);
+                if (isDismissed && t.status !== 'done' && t.status !== 'error') {
+                    _pollTask(t.id);
+                    continue;
+                }
+                if (isDismissed && (t.status === 'done' || t.status === 'error')) {
+                    _saveDoneTask(t);
+                    if (typeof _archiveTaskArtifact === 'function') _archiveTaskArtifact(t);
+            _reloadChatForCompletedQa(t);
+                    continue;
+                }
+                _upsertTaskCard(t.id, t);
+                // Aktif ise polling başlat
+                if (t.status !== 'done' && t.status !== 'error') {
+                    _pollTask(t.id);
+                } else {
+                    _saveDoneTask(t);
+                    if (typeof _archiveTaskArtifact === 'function') {
+                        _archiveTaskArtifact(t);
+                    }
+                    _reloadChatForCompletedQa(t);
+                }
+            }
+        }
+    } catch(e) { /* sessizce geç */ }
+
+    // 2) localStorage'daki tamamlanmış eski tasklar (sunucu restart sonrası da görünsün)
+    const now = Date.now()/1000;
+    const doneTasks = _getDoneStore().filter(t =>
+        !dismissed.has(t.id) &&
+        (now - (t.finished_at || t.created_at || 0)) < 86400  // son 24 saat
+    );
+    for (const t of doneTasks) {
+        if (!document.getElementById('taskCard-' + t.id)) {
+            _upsertTaskCard(t.id, t);
+        }
+        if (typeof _archiveTaskArtifact === 'function') {
+            _archiveTaskArtifact(t);
+        }
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+// ÜRETİM ARŞİVİ (localStorage tabanlı kalıcı saklama)
+// ═══════════════════════════════════════════════════════
+const _ARTIFACT_KEY = _scopedStorageKey('tez_artifacts_v1');
+
+function _getArtifacts() {
+    try { return JSON.parse(localStorage.getItem(_ARTIFACT_KEY) || '[]'); }
+    catch(e) { return []; }
+}
+
+function _saveArtifact(type, data) {
+    const arr = _getArtifacts();
+    // Aynı başlıklı tekrar eklemeyi önle (yeniden üretimde güncelle)
+    const filtered = arr;
+    const item = { id: 'art_' + Date.now(), type, ts: Date.now(), ...data };
+    filtered.unshift(item);
+    localStorage.setItem(_ARTIFACT_KEY, JSON.stringify(filtered.slice(0, 50)));
+    _renderArtifactList();
+}
+
+function _archiveTaskArtifact(t) {
+    if (!t || t.status !== 'done' || !t.result) return;
+    if (t.type === 'podcast' && t.result.audio_url) {
+        _saveArtifact('audio', {
+            title:    t.title || 'Sesli Ozet',
+            audioUrl: t.result.audio_url,
+            script:   t.result.script || ''
+        });
+    } else if (t.type === 'slides' && t.result.url) {
+        _saveArtifact('slides', {
+            title:       t.title || 'Slayt Sunusu',
+            downloadUrl: t.result.url,
+            filename:    (t.result.title || 'sunum') + '.pptx'
+        });
+    } else if (t.type === 'report' && t.result.url) {
+        _saveArtifact('report', {
+            title:       t.result.title || t.title || 'Word Raporu',
+            downloadUrl: t.result.url,
+            filename:    t.result.filename || 'rapor.docx'
+        });
+    } else if (t.type === 'mindmap' && t.result.mermaid) {
+        const src = (t.result.source || '').replace(/\.txt$/i,'').replace(/\.[^.]+$/,'');
+        _saveArtifact('mindmap', {
+            title:   (src || 'Belge') + ' - Zihin Haritasi',
+            mermaid: t.result.mermaid,
+            spec:    t.result.spec || null,
+            source:  src,
+        });
+    }
+}
+
+function _deleteArtifact(id) {
+    const arr = _getArtifacts().filter(a => a.id !== id);
+    localStorage.setItem(_ARTIFACT_KEY, JSON.stringify(arr));
+    _renderArtifactList();
+}
+
+function _clearAllArtifacts() {
+    if (!confirm('Tüm üretim arşivi silinsin mi?')) return;
+    localStorage.removeItem(_ARTIFACT_KEY);
+    _renderArtifactList();
+}
+
+function _renderArtifactList() {
+    const el = document.getElementById('artifactList');
+    if (!el) return;
+    const items = _getArtifacts();
+    if (items.length === 0) {
+        el.innerHTML = '<div style="font-size:11px;color:var(--text-muted);padding:6px 4px">Henüz üretim yok.</div>';
+        return;
+    }
+    el.innerHTML = items.map(a => {
+        const date = new Date(a.ts).toLocaleDateString('tr-TR', {day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+        let icon, metaText, actionBtns;
+        if (a.type === 'mindmap') {
+            icon = '🧠';
+            metaText = 'Zihin Haritası · ' + date;
+            actionBtns = `<button class="artifact-btn" onclick="_replayMindmap('${a.id}')" title="Görüntüle">👁</button>`
+                       + `<button class="artifact-btn" onclick="_downloadArtifactSvg('${a.id}')" title="SVG İndir">⬇</button>`
+                       + `<button class="artifact-btn" onclick="_deleteArtifact('${a.id}')" title="Sil">🗑</button>`;
+        } else if (a.type === 'audio') {
+            icon = '🎙️';
+            metaText = 'Sesli Özet · ' + date;
+            actionBtns = `<button class="artifact-btn" onclick="_playAudioArtifact('${a.id}')" title="Dinle">▶</button>`
+                       + `<a class="artifact-btn" href="${_escapeHtml(a.audioUrl)}" download title="İndir">⬇</a>`
+                       + `<button class="artifact-btn" onclick="_deleteArtifact('${a.id}')" title="Sil">🗑</button>`;
+        } else if (a.type === 'slides') {
+            icon = '🖼️';
+            metaText = 'Slayt · ' + date;
+            actionBtns = `<a class="artifact-btn" href="${_escapeHtml(a.downloadUrl)}" download title="İndir">⬇</a>`
+                       + `<button class="artifact-btn" onclick="_deleteArtifact('${a.id}')" title="Sil">🗑</button>`;
+        } else if (a.type === 'report') {
+            icon = '📝';
+            metaText = 'Word Raporu · ' + date;
+            actionBtns = `<a class="artifact-btn" href="${_escapeHtml(a.downloadUrl)}" download="${_escapeHtml(a.filename || 'rapor.docx')}" title="DOCX İndir">⬇</a>`
+                       + `<button class="artifact-btn" onclick="_deleteArtifact('${a.id}')" title="Sil">🗑</button>`;
+        } else {
+            icon = '📄'; metaText = date;
+            actionBtns = `<button class="artifact-btn" onclick="_deleteArtifact('${a.id}')" title="Sil">🗑</button>`;
+        }
+        return `<div class="artifact-item" id="artItem-${a.id}">
+            <span class="artifact-icon">${icon}</span>
+            <div class="artifact-info">
+                <div class="artifact-title" title="${_escapeHtml(a.title||'')}">${_escapeHtml(a.title || 'İsimsiz')}</div>
+                <div class="artifact-meta">${metaText}</div>
+            </div>
+            <div class="artifact-actions">${actionBtns}</div>
+        </div>`;
+    }).join('');
+}
+
+function _playAudioArtifact(id) {
+    const a = _getArtifacts().find(x => x.id === id);
+    if (!a || !a.audioUrl) return;
+    a.script = a.script || '';
+    _openPodcastPlayer({
+        audioUrl: a.audioUrl,
+        title: a.title || 'Sesli Ozet',
+        subtitle: 'Arsivden oynatiliyor',
+        script: a.script || ''
+    });
+}
+
+async function _openPodcastFromTask(tid) {
+    let task = null;
+    try {
+        const res = await fetch('/task_status/' + tid);
+        const data = await res.json();
+        if (data.ok) task = data;
+    } catch(e) {}
+    if (!task || !task.result || !task.result.audio_url) {
+        task = _getDoneStore().find(x => x.id === tid) || null;
+    }
+    if (!task || !task.result || !task.result.audio_url) {
+        alert('Ses dosyası bulunamadı.');
+        return;
+    }
+    const r = task.result;
+    const modeLabel = r.tts_mode === 'silero' ? 'Silero TTS (yerel)' :
+        (r.tts_mode === 'piper' ? 'Piper TTS (yerel)' : (r.tts_mode ? 'pyttsx3 (fallback)' : 'Arşivden oynatılıyor'));
+    const segInfo = r.seg_count ? ` · ${r.seg_count} konuşma` : '';
+    _openPodcastPlayer({
+        audioUrl: r.audio_url,
+        title: task.title || 'Sesli Özet',
+        subtitle: modeLabel + segInfo,
+        script: r.script || ''
+    });
+}
+
+async function _replayMindmap(id) {
+    const a = _getArtifacts().find(x => x.id === id);
+    if (!a) { alert('Arşiv öğesi bulunamadı.'); return; }
+    document.getElementById('mindmapSource').innerText = a.source
+        ? ('📄 Kaynak: ' + a.source)
+        : '📁 Kaydedilmiş harita';
+    document.getElementById('mindmapError').style.display = 'none';
+    document.getElementById('mindmapInfo').innerText = '💾 Kaydedilmiş · ' + new Date(a.ts).toLocaleDateString('tr-TR');
+    if (typeof closeMindmapDetail === 'function') closeMindmapDetail();
+    document.getElementById('mindmapModal').classList.add('open');
+    const loadingEl = document.getElementById('mindmapLoading');
+    const area = document.getElementById('mindmapRenderArea');
+    _currentMmSpec = a.spec || null;
+
+    if (a.svgHtml) {
+        // Eski format: doğrudan SVG HTML
+        loadingEl.style.display = 'none';
+        area.innerHTML = `<div style="width:100%;overflow:auto;min-height:420px;display:flex;align-items:flex-start;justify-content:center;padding:10px">${a.svgHtml}</div>`;
+        const svgEl = area.querySelector('svg');
+        if (svgEl) { svgEl.style.width='100%'; svgEl.style.height='auto'; svgEl.style.minHeight='420px'; svgEl.style.maxWidth='100%'; }
+        if (typeof _wireMindmapInteractivity === 'function') _wireMindmapInteractivity(area);
+    } else if (a.mermaid) {
+        // Yeni format: mermaid kodu → render et
+        loadingEl.style.display = 'block';
+        loadingEl.innerHTML = '<div class="podcast-spinner"></div><div>Harita render ediliyor...</div>';
+        area.innerHTML = '';
+        try {
+            const uid = 'mm_replay_' + Date.now();
+            const renderResult = await window.mermaid.render(uid, a.mermaid);
+            const svgStr = (typeof renderResult === 'object' && renderResult.svg)
+                           ? renderResult.svg : String(renderResult);
+            area.innerHTML = `<div style="width:100%;overflow:auto;min-height:420px;display:flex;align-items:flex-start;justify-content:center;padding:10px">${svgStr}</div>`;
+            const svgEl = area.querySelector('svg');
+            if (svgEl) { svgEl.style.width='100%'; svgEl.style.height='auto'; svgEl.style.minHeight='420px'; svgEl.style.maxWidth='100%'; }
+            if (typeof _wireMindmapInteractivity === 'function') _wireMindmapInteractivity(area);
+        } catch (err) {
+            document.getElementById('mindmapError').style.display = 'block';
+            document.getElementById('mindmapError').innerText = '❌ Render hatası: ' + err.message;
+        } finally {
+            loadingEl.style.display = 'none';
+        }
+    } else {
+        alert('Bu arşiv öğesinde görüntülenebilir veri yok.'); return;
+    }
+}
+
+async function _downloadArtifactSvg(id) {
+    const a = _getArtifacts().find(x => x.id === id);
+    if (!a) { alert('Arşiv öğesi bulunamadı.'); return; }
+    const fname = (a.title || 'zihin_haritasi').replace(/[\\/:*?"<>|]/g,'_') + '.svg';
+
+    if (a.svgHtml) {
+        // Eski format: doğrudan indir
+        const blob = new Blob([a.svgHtml], { type: 'image/svg+xml' });
+        const url  = URL.createObjectURL(blob);
+        const lnk  = document.createElement('a');
+        lnk.href = url; lnk.download = fname; lnk.click();
+        URL.revokeObjectURL(url);
+    } else if (a.mermaid) {
+        // Yeni format: render → indir
+        try {
+            const uid = 'mm_dl_' + Date.now();
+            const renderResult = await window.mermaid.render(uid, a.mermaid);
+            const svgStr = (typeof renderResult === 'object' && renderResult.svg)
+                           ? renderResult.svg : String(renderResult);
+            const blob = new Blob([svgStr], { type: 'image/svg+xml' });
+            const url  = URL.createObjectURL(blob);
+            const lnk  = document.createElement('a');
+            lnk.href = url; lnk.download = fname; lnk.click();
+            URL.revokeObjectURL(url);
+        } catch (e) { alert('İndirme hatası: ' + e.message); }
+    } else {
+        alert('İndirilebilir SVG bulunamadı.');
+    }
+}
+
+// ─── Task'tan doğrudan görüntüleme/indirme ───────────────────────────────────
+async function _viewMindmapFromTask(tid) {
+    let result = null;
+    try {
+        const res = await fetch('/task_status/' + tid);
+        const t   = await res.json();
+        if (t.ok && t.result) result = t.result;
+    } catch (e) {}
+    // Tamamlanmış task: result objesi _tasks içindedir
+    if (!result || (!result.mermaid && !result.svg_html)) {
+        // Belki localStorage'da sakladık
+        const stored = _getDoneStore().find(x => x.id === tid);
+        if (stored && stored.result && (stored.result.mermaid || stored.result.svg_html)) result = stored.result;
+    }
+    if (!result || (!result.mermaid && !result.svg_html)) { alert('Zihin haritası verisi bulunamadı.'); return; }
+
+    // Modal aç
+    const src = (result.source || '').replace(/\.txt$/i,'').replace(/\.[^.]+$/,'');
+    document.getElementById('mindmapSource').innerText = src ? ('📄 Kaynak: ' + src) : '';
+    document.getElementById('mindmapError').style.display = 'none';
+    document.getElementById('mindmapInfo').innerText =
+        result.from === 'llm'        ? '🤖 LLM ile üretildi'   :
+        result.from === 'extractive' ? '📝 Belge yapısından çıkarıldı' : '';
+    if (typeof closeMindmapDetail === 'function') closeMindmapDetail();
+    document.getElementById('mindmapModal').classList.add('open');
+    const loadingEl = document.getElementById('mindmapLoading');
+    const area      = document.getElementById('mindmapRenderArea');
+    loadingEl.style.display = 'block';
+    loadingEl.innerHTML = '<div class="podcast-spinner"></div><div>Harita render ediliyor...</div>';
+    area.innerHTML = '';
+    _currentMmSpec = result.spec || null;
+
+    try {
+        let svgStr = result.svg_html || '';
+        if (!svgStr) {
+            const uid = 'mm_task_' + Date.now();
+            const renderResult = await window.mermaid.render(uid, result.mermaid);
+            svgStr = (typeof renderResult === 'object' && renderResult.svg)
+                           ? renderResult.svg : String(renderResult);
+        }
+        area.innerHTML = `<div style="width:100%;overflow:auto;min-height:420px;display:flex;align-items:flex-start;justify-content:center;padding:10px">${svgStr}</div>`;
+        const svgEl = area.querySelector('svg');
+        if (svgEl) { svgEl.style.width='100%'; svgEl.style.height='auto'; svgEl.style.minHeight='420px'; svgEl.style.maxWidth='100%'; }
+        if (typeof _wireMindmapInteractivity === 'function') _wireMindmapInteractivity(area);
+    } catch (err) {
+        document.getElementById('mindmapError').style.display = 'block';
+        document.getElementById('mindmapError').innerText = '❌ Render hatası: ' + err.message;
+    } finally {
+        loadingEl.style.display = 'none';
+    }
+}
+
+async function _downloadMindmapFromTask(tid) {
+    let mermaidCode = null;
+    let svgHtml = null;
+    try {
+        const res = await fetch('/task_status/' + tid);
+        const t   = await res.json();
+        if (t.ok && t.result) {
+            mermaidCode = t.result.mermaid || null;
+            svgHtml = t.result.svg_html || null;
+        }
+    } catch (e) {}
+    if (!mermaidCode && !svgHtml) {
+        const stored = _getDoneStore().find(x => x.id === tid);
+        if (stored && stored.result) {
+            mermaidCode = stored.result.mermaid || null;
+            svgHtml = stored.result.svg_html || null;
+        }
+    }
+    if (!mermaidCode && !svgHtml) { alert('SVG verisi bulunamadı.'); return; }
+    try {
+        let svgStr = svgHtml || '';
+        if (!svgStr) {
+            const uid = 'mm_dl_task_' + Date.now();
+            const renderResult = await window.mermaid.render(uid, mermaidCode);
+            svgStr = (typeof renderResult === 'object' && renderResult.svg)
+                           ? renderResult.svg : String(renderResult);
+        }
+        const blob = new Blob([svgStr], { type: 'image/svg+xml' });
+        const url  = URL.createObjectURL(blob);
+        const lnk  = document.createElement('a');
+        lnk.href = url; lnk.download = 'zihin_haritasi.svg'; lnk.click();
+        URL.revokeObjectURL(url);
+    } catch (e) { alert('İndirme hatası: ' + e.message); }
+}
+
+// ─── Studio ekstra kısayollar ───
+let _forcedDiagramType = '';
+// ── Zihin Haritası durumu ────────────────────────────────────────────────────
+let _currentMmSpec = null;   // backend'den gelen JSON spec (detay paneli için)
+
+function openMindmap() {
+    // Arka planda üret — modal bloklamaz, task panelinde görünür
+    const src      = (typeof getSelectedSource === 'function') ? (getSelectedSource() || '') : '';
+    const model    = document.getElementById('selectedModel')?.value || 'qwen';
+    const fd       = new FormData();
+    fd.append('source', src);
+    fd.append('model',  model);
+    fd.append('chat_id', ACTIVE_CHAT_ID);
+    fd.append('folder_id', ACTIVE_FOLDER_ID);
+    fetch('/start_mindmap_task', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.ok) {
+                _startTaskTracking(data.task_id, {
+                    id: data.task_id, type: 'mindmap',
+                    title: data.title, status: 'queued',
+                    progress: 'Sıraya alındı...', result: null, error: null,
+                    created_at: Date.now() / 1000,
+                });
+            }
+        })
+        .catch(e => console.error('[mindmap] task başlatılamadı:', e));
+}
+
+function closeMindmapModal() {
+    document.getElementById('mindmapModal').classList.remove('open');
+}
+
+async function generateMindmapSvg() {
+    const src = (typeof getSelectedSource === 'function') ? (getSelectedSource() || '') : '';
+    const loadingEl = document.getElementById('mindmapLoading');
+    const errorEl   = document.getElementById('mindmapError');
+    const area      = document.getElementById('mindmapRenderArea');
+    const btn       = document.getElementById('mindmapGenBtn');
+    const info      = document.getElementById('mindmapInfo');
+
+    // Model hazır değilse bekle
+    try {
+        const ms = await fetch('/model_status').then(r => r.ok ? r.json() : null);
+        if (ms && ms.state !== 'ready') {
+            loadingEl.style.display = 'block';
+            loadingEl.innerHTML = '<div class="podcast-spinner"></div><div>🤖 Model yükleniyor — lütfen bekleyin...</div>';
+            for (let i = 0; i < 30; i++) {
+                await new Promise(r => setTimeout(r, 2000));
+                const m = await fetch('/model_status').then(r => r.ok ? r.json() : null);
+                if (m && m.state === 'ready') break;
+                if (m && m.state === 'error') {
+                    errorEl.style.display = 'block';
+                    errorEl.innerText = '❌ Model yüklenemedi: ' + (m.error || 'Bilinmeyen hata');
+                    loadingEl.style.display = 'none';
+                    btn.disabled = false;
+                    return;
+                }
+            }
+        }
+    } catch (e) { /* ignore */ }
+
+    loadingEl.style.display = 'block';
+    loadingEl.innerHTML = '<div class="podcast-spinner"></div><div>Belge analiz ediliyor — zihin haritası üretiliyor...</div>';
+    errorEl.style.display = 'none';
+    area.innerHTML = '';
+    btn.disabled = true;
+
+    const fd = new FormData();
+    fd.append('source', src);
+    fd.append('model', document.getElementById('selectedModel').value);
+
+    try {
+        const res  = await fetch('/generate_mindmap', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'Üretilemedi');
+
+        _currentMmSpec = data.spec || null;
+
+        let svgStr = '';
+        if (data.svg_html) {
+            svgStr = data.svg_html;
+        } else {
+            const uid = 'mm_' + Date.now();
+            try {
+                const renderResult = await window.mermaid.render(uid, data.mermaid);
+                svgStr = (typeof renderResult === 'object' && renderResult.svg)
+                         ? renderResult.svg
+                         : String(renderResult);
+            } catch (renderErr) {
+                console.error('[mindmap] mermaid.render hatası:', renderErr, '\n---\n', data.mermaid);
+                throw new Error('Diyagram render edilemedi: ' + renderErr.message);
+            }
+        }
+
+        // Render alanına yerleştir
+        area.innerHTML = `<div style="width:100%;overflow:auto;min-height:420px;display:flex;align-items:flex-start;justify-content:center;padding:10px">${svgStr}</div>`;
+
+        // SVG boyutlandırma
+        const svgEl = area.querySelector('svg');
+        if (svgEl) {
+            svgEl.style.width  = '100%';
+            svgEl.style.height = 'auto';
+            svgEl.style.minHeight = '420px';
+            svgEl.style.maxWidth  = '100%';
+        }
+
+        _wireMindmapInteractivity(area);
+        info.innerText = data.from === 'llm'        ? '🤖 LLM ile üretildi'
+                       : data.from === 'extractive' ? '📝 Belge yapısından çıkarıldı'
+                       : '';
+
+        // Arşive kaydet
+        const _svgForSave = area.querySelector('svg');
+        if (_svgForSave) {
+            const _srcLabel = src
+                ? src.replace(/\.txt$/i,'').replace(/\.[^.]+$/,'')
+                : 'Genel';
+            _saveArtifact('mindmap', {
+                title:   _srcLabel + ' — Zihin Haritası',
+                svgHtml: new XMLSerializer().serializeToString(_svgForSave),
+                spec:    _currentMmSpec,
+                source:  _srcLabel
+            });
+        }
+    } catch (err) {
+        errorEl.style.display = 'block';
+        errorEl.innerText = '❌ ' + err.message;
+    } finally {
+        loadingEl.style.display = 'none';
+        btn.disabled = false;
+    }
+}
+
+function downloadMindmapSvg() {
+    const area  = document.getElementById('mindmapRenderArea');
+    const svgEl = area?.querySelector('svg');
+    if (!svgEl) return;
+    const svgStr = new XMLSerializer().serializeToString(svgEl);
+    const blob   = new Blob([svgStr], { type: 'image/svg+xml' });
+    const url    = URL.createObjectURL(blob);
+    const a      = document.createElement('a');
+    a.href = url; a.download = 'zihin_haritasi.svg'; a.click();
+    URL.revokeObjectURL(url);
+}
+
+// ═══════════════════════════════════════════════════════
+// MODEL DURUMU (arka plan yükleme takibi)
+// ═══════════════════════════════════════════════════════
+let _modelPollHandle = null;
+function _startModelStatusPolling() {
+    const el = document.getElementById('modelStatus');
+    if (!el) return;
+    const poll = async () => {
+        try {
+            const r = await fetch('/model_status');
+            if (!r.ok) return;
+            const s = await r.json();
+            if (s.state === 'ready') {
+                el.textContent = '✓ hazır';
+                el.classList.remove('error'); el.classList.add('ready');
+                if (_modelPollHandle) { clearInterval(_modelPollHandle); _modelPollHandle = null; }
+            } else if (s.state === 'loading') {
+                el.textContent = '⏳ yükleniyor...';
+                el.classList.remove('ready','error');
+            } else if (s.state === 'error') {
+                el.textContent = '✗ yüklenemedi';
+                el.classList.remove('ready'); el.classList.add('error');
+                el.title = s.error || 'Hata';
+                if (_modelPollHandle) { clearInterval(_modelPollHandle); _modelPollHandle = null; }
+            } else {
+                el.textContent = '⏸ bekliyor';
+            }
+        } catch (e) { /* ignore */ }
+    };
+    poll();
+    _modelPollHandle = setInterval(poll, 5000);
+}
+
+// ═══════════════════════════════════════════════════════
+// ONBOARDING (ilk kurulum yönlendirmesi)
+// ═══════════════════════════════════════════════════════
+async function _checkOnboarding() {
+    try {
+        const r = await fetch('/system_health');
+        if (!r.ok) return;
+        const h = await r.json();
+        const missing = Object.entries(h.models || {}).filter(([k,v]) => !v.exists).map(([k]) => k);
+        const allMissing = missing.length === Object.keys(h.models || {}).length;
+        if (allMissing) {
+            // Hiç model yok — kurulum uyarısı
+            _showOnboardingBanner(
+                'Model dosyaları bulunamadı',
+                `Lütfen GGUF model dosyalarını <code>${h.models_dir || 'models/'}</code> klasörüne koyun. ` +
+                `Beklenen dosyalar:<br>` +
+                Object.entries(h.models).map(([k,v]) => `• <code>${v.path.split(/[\\\/]/).pop()}</code>`).join('<br>'),
+                'error'
+            );
+        } else if (h.source_count === 0 && !h.index_exists) {
+            _showOnboardingBanner(
+                'Hoş geldin!',
+                'Henüz bir kaynak yüklemedin. Sol paneldeki <b>“+ Kaynak ekle”</b> butonu ile PDF/DOCX/TXT yükleyerek başla. ' +
+                'Tüm cevaplar sadece yüklediğin belgelerden üretilecek.',
+                'info'
+            );
+        }
+    } catch (e) { /* sessizce geç */ }
+}
+
+function _showOnboardingBanner(title, html, level) {
+    if (document.getElementById('onboardingBanner')) return;
+    const colors = {
+        info:  { bg:'#eef2ff', border:'#6366f1', fg:'#1e293b' },
+        error: { bg:'#fef2f2', border:'#ef4444', fg:'#7f1d1d' }
+    };
+    const c = colors[level] || colors.info;
+    const b = document.createElement('div');
+    b.id = 'onboardingBanner';
+    b.style.cssText = `margin:10px 16px;padding:12px 16px;background:${c.bg};border-left:4px solid ${c.border};color:${c.fg};border-radius:8px;font-size:13px;line-height:1.55;position:relative`;
+    b.innerHTML = `<button onclick="this.parentElement.remove()" style="position:absolute;top:6px;right:8px;background:none;border:none;cursor:pointer;color:${c.fg};opacity:.5;font-size:16px">×</button>
+                   <div style="font-weight:600;margin-bottom:4px">${title}</div>
+                   <div>${html}</div>`;
+    const chatHeader = document.querySelector('.chat-header');
+    if (chatHeader && chatHeader.parentElement) {
+        chatHeader.parentElement.insertBefore(b, chatHeader.nextSibling);
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Mermaid Mindmap etkileşimi
+//   - Düğüme tıkla → yan panel: başlık + özet + alıntı + aksiyonlar
+// ═══════════════════════════════════════════════════════════════════════════
+let _mmCurrentNode = null;
+
+function _findNodeInSpec(labelText) {
+    /**Tıklanan node etiketini spec'teki özet/alıntıyla eşleştir.**/
+    if (!_currentMmSpec || !labelText) return {label: labelText, summary:'', quote:'', kind:'DÜĞÜM'};
+    const norm = s => (s||'').toLowerCase().replace(/\s+/g,' ').trim();
+    const nl = norm(labelText);
+    // Kök
+    if (norm(_currentMmSpec.root).includes(nl) || nl.includes(norm(_currentMmSpec.root))) {
+        return {label: _currentMmSpec.root, summary: _currentMmSpec.summary||'', quote: _currentMmSpec.quote||'', kind:'KÖK'};
+    }
+    // Ana dallar
+    for (const b of (_currentMmSpec.branches||[])) {
+        if (norm(b.label).includes(nl) || nl.includes(norm(b.label))) {
+            return {label: b.label, summary: b.summary||'', quote: b.quote||'', kind:'ANA DAL'};
+        }
+        // Alt düğümler
+        for (const c of (b.children||[])) {
+            const cl = typeof c === 'string' ? c : c.label;
+            if (norm(cl).includes(nl) || nl.includes(norm(cl))) {
+                const cs = (typeof c === 'object') ? (c.summary||'') : '';
+                const cq = (typeof c === 'object') ? (c.quote||'') : '';
+                return {label: cl, summary: cs, quote: cq, kind:'ALT DÜĞÜM'};
+            }
+        }
+    }
+    return {label: labelText, summary:'', quote:'', kind:'DÜĞÜM'};
+}
+
+function _detailsFromMindmapNode(node, fallbackText='') {
+    const label = node?.getAttribute('data-mm-label') || fallbackText || '';
+    const summary = node?.getAttribute('data-mm-summary') || '';
+    const quote = node?.getAttribute('data-mm-quote') || '';
+    let kind = 'DÜĞÜM';
+    if (node?.classList.contains('mm-root')) kind = 'KÖK';
+    else if (node?.classList.contains('mm-branch')) kind = 'ANA DAL';
+    else if (node?.classList.contains('mm-child')) kind = 'ALT DÜĞÜM';
+    if (label || summary || quote) return {label, summary, quote, kind};
+    return _findNodeInSpec(fallbackText);
+}
+
+function _wireMindmapInteractivity(area) {
+    if (!area) return;
+    const svg = area.querySelector('svg');
+    if (!svg) return;
+
+    // Mermaid mindmap node seçicileri (versiyon bağımsız)
+    const nodeSelectors = [
+        '.mindmap-node', '.node', 'g[class*="node"]',
+        'g[class*="branch"]', 'g[class*="section"]'
+    ];
+    const nodes = new Set();
+    nodeSelectors.forEach(sel => svg.querySelectorAll(sel).forEach(n => nodes.add(n)));
+
+    nodes.forEach(node => {
+        node.style.cursor = 'pointer';
+        node.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const toggleId = node.getAttribute('data-mm-toggle');
+            if (toggleId) {
+                const group = svg.querySelector(`[data-kids-for="${toggleId}"]`);
+                const sign = node.querySelector('.mm-toggle-sign');
+                if (group) {
+                    const hidden = group.getAttribute('display') === 'none' || group.style.display === 'none';
+                    if (hidden) {
+                        group.removeAttribute('display');
+                        group.style.display = '';
+                        if (sign) sign.textContent = '−';
+                    } else {
+                        group.setAttribute('display', 'none');
+                        group.style.display = 'none';
+                        if (sign) sign.textContent = '+';
+                    }
+                }
+            }
+
+            // Seçim vurgusunu kaldır (önceki)
+            svg.querySelectorAll('.__mm_selected').forEach(n => {
+                n.classList.remove('__mm_selected');
+                const box = n.querySelector('rect, circle, ellipse, polygon');
+                if (box) box.style.strokeWidth = '';
+            });
+
+            // Yeni seçimi vurgula
+            node.classList.add('__mm_selected');
+            const box = node.querySelector('rect, circle, ellipse, polygon');
+            if (box) box.style.strokeWidth = '3px';
+
+            // Etiket metnini bul
+            const textEl  = node.querySelector('text, tspan, foreignObject p, foreignObject span');
+            const rawText = (textEl?.textContent || '').replace(/[+\-]/g,'').trim();
+
+            // SVG data attribute'ları varsa doğrudan kullan; yoksa spec eşleşmesine düş.
+            const details = _detailsFromMindmapNode(node, rawText);
+            _showMindmapDetail(details);
+        });
+    });
+}
+
+function _showMindmapDetail({label, summary, quote, kind}) {
+    _mmCurrentNode = {label, summary, quote, kind};
+    const panel = document.getElementById('mindmapDetailPanel');
+    if (!panel) return;
+    panel.style.display = 'flex';
+
+    document.getElementById('mmDetailKind').textContent  = kind || 'DÜĞÜM';
+    document.getElementById('mmDetailTitle').textContent = label || '—';
+
+    const sumWrap = document.getElementById('mmDetailSummaryWrap');
+    const qWrap   = document.getElementById('mmDetailQuoteWrap');
+    if (summary && summary.trim()) {
+        document.getElementById('mmDetailSummary').textContent = summary;
+        sumWrap.style.display = '';
+    } else {
+        sumWrap.style.display = 'none';
+    }
+    if (quote && quote.trim() && quote !== summary) {
+        document.getElementById('mmDetailQuote').textContent = quote;
+        qWrap.style.display = '';
+    } else {
+        qWrap.style.display = 'none';
+    }
+}
+
+function closeMindmapDetail() {
+    const panel = document.getElementById('mindmapDetailPanel');
+    if (panel) panel.style.display = 'none';
+    document.querySelectorAll('.mm-node.is-selected').forEach(n => n.classList.remove('is-selected'));
+    _mmCurrentNode = null;
+}
+
+function mindmapAskInChat() {
+    if (!_mmCurrentNode) return;
+    const q = document.getElementById('queryInput');
+    if (!q) return;
+    const lbl = _mmCurrentNode.label || '';
+    q.value = `Belgede "${lbl}" hakkında ne anlatılıyor? Detaylı açıkla.`;
+    closeMindmapModal();
+    q.focus();
+    q.dispatchEvent(new Event('input'));
+}
+
+function mindmapDeepenNode() {
+    if (!_mmCurrentNode) return;
+    const q = document.getElementById('queryInput');
+    if (!q) return;
+    const lbl = _mmCurrentNode.label || '';
+    q.value = `"${lbl}" konusunu belgedeki tüm bilgilerle birlikte derinlemesine açıkla. ` +
+              `İlgili tanımlar, örnekler, sayısal veriler ve diğer kavramlarla bağlantılarını da belirt.`;
+    closeMindmapModal();
+    q.focus();
+    q.dispatchEvent(new Event('input'));
+}
+
+function mindmapToggleAll() { /* Mermaid mindmap kendi toggle'ını yönetir */ }
+function openTimelineDiagram() {
+    _forcedDiagramType = 'timeline';
+    openDiagramModal();
+    const ta = document.getElementById('diagramPromptInput');
+    if (ta && !ta.value.trim()) {
+        ta.value = 'Belgedeki tarih, aşama ve önemli olayları kronolojik zaman çizelgesi olarak göster';
+    }
+    ta?.focus();
+}
+function openReportPrompt() {
+    generateWordReport();
+}
+
+async function generateWordReport() {
+    const fd = new FormData();
+    fd.append('source', getSelectedSource());
+    fd.append('model', document.getElementById('selectedModel').value);
+    fd.append('chat_id', ACTIVE_CHAT_ID);
+    fd.append('folder_id', ACTIVE_FOLDER_ID);
+    try {
+        const res = await fetch('/generate_report', { method:'POST', body:fd });
+        const text = await res.text();
+        let data;
+        try {
+            data = JSON.parse(text);
+        } catch (parseErr) {
+            throw new Error(`Sunucu JSON yerine HTML/metin döndürdü (${res.status}). Sunucuyu yeniden başlatıp sayfayı yenileyin.`);
+        }
+        if (!data.ok || !data.task_id) {
+            alert(data.error || 'Rapor başlatılamadı.');
+            return;
+        }
+        _startTaskTracking(data.task_id, {
+            type: 'report',
+            title: data.title || 'Word raporu',
+            status: 'queued',
+            progress: 'Sıraya alındı...',
+        });
+    } catch (e) {
+        alert('Ağ hatası: ' + e);
+    }
+}
+
+// ─── Sunum üretimi (arka planda) ───
+async function generateSlides() {
+    const model  = document.getElementById('selectedModel').value;
+    const chatId = document.getElementById('chatIdInput').value;
+    const source = getSelectedSource();
+    const template = document.querySelector('input[name="slideTemplate"]:checked')?.value || 'notebook';
+    const userInstructions = document.getElementById('slidesInstructions').value.trim();
+
+    const fd = new FormData();
+    fd.append('source', source);
+    fd.append('model', model);
+    fd.append('chat_id', chatId);
+    fd.append('folder_id', ACTIVE_FOLDER_ID);
+    fd.append('template', template);
+    fd.append('user_instructions', userInstructions);
+
+    try {
+        const res = await fetch('/generate_slides', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!data.ok || !data.task_id) {
+            alert(data.error || 'Task başlatılamadı.');
+            return;
+        }
+        // Modalı hemen kapat ve widget'ta takibi başlat
+        closeSlidesModal();
+        resetSlidesModal();
+        _startTaskTracking(data.task_id, {
+            type: 'slides',
+            title: data.title || 'Sunum',
+            status: 'queued',
+            progress: 'Sıraya alındı...',
+        });
+    } catch (e) {
+        alert('Ağ hatası: ' + e);
+    }
+}
+
+// ─── Sesli özet (arka planda, modalsız) ───
+async function openPodcast() {
+    const source = getSelectedSource();
+    const model = document.getElementById('selectedModel').value;
+    const lockKey = `${ACTIVE_CHAT_ID}::${source}::${model}`;
+    if (_podcastStartLocks.has(lockKey)) return;
+    _podcastStartLocks.add(lockKey);
+
+    const fd = new FormData();
+    fd.append('source', source);
+    fd.append('model', model);
+    fd.append('chat_id', ACTIVE_CHAT_ID);
+    fd.append('folder_id', ACTIVE_FOLDER_ID);
+    try {
+        const res = await fetch('/podcast', { method:'POST', body:fd });
+        const data = await res.json();
+        if (!data.ok || !data.task_id) {
+            alert(data.error || 'Task başlatılamadı.');
+            return;
+        }
+        _startTaskTracking(data.task_id, {
+            type: 'podcast',
+            title: data.title || 'Sesli özet',
+            status: 'queued',
+            progress: 'Sıraya alındı...',
+        });
+    } catch (e) {
+        alert('Ağ hatası: ' + e);
+    } finally {
+        setTimeout(() => _podcastStartLocks.delete(lockKey), 1500);
+    }
+}
+function closePodcast() {
+    // Eski modal artık kullanılmıyor ama eski butonlar çağırabilir
+    const m = document.getElementById('podcastModal');
+    if (m) m.classList.remove('open');
+    const a = document.getElementById('podcastAudio');
+    if (a) a.pause();
+}
+
+function _openPodcastPlayer({audioUrl, title='Sesli Özet', subtitle='', script=''}) {
+    const modal = document.getElementById('podcastModal');
+    const loading = document.getElementById('podcastLoading');
+    const player = document.getElementById('podcastPlayer');
+    const err = document.getElementById('podcastError');
+    const summary = document.getElementById('podcastSummaryText');
+    const audio = document.getElementById('podcastAudio');
+    if (!modal || !player || !audio) return;
+
+    if (loading) loading.style.display = 'none';
+    if (err) err.style.display = 'none';
+    if (summary) {
+        summary.style.display = '';
+        summary.innerHTML = `<strong>${_escapeHtml(title)}</strong>` +
+            (subtitle ? `<br><span style="color:var(--text-muted);font-size:11px">${_escapeHtml(subtitle)}</span>` : '') +
+            (script ? _renderPodcastScript(script) : '');
+    }
+    document.getElementById('playBtn').innerText = '▶';
+    document.getElementById('progressFill').style.width = '0%';
+    document.getElementById('currentTime').innerText = '0:00';
+    document.getElementById('totalTime').innerText = '0:00';
+    audio.src = audioUrl;
+    audio.onloadedmetadata = () => {
+        document.getElementById('totalTime').innerText = formatTime(audio.duration);
+    };
+    player.style.display = 'block';
+    modal.classList.add('open');
+}
+
+function _renderPodcastScript(script) {
+    if (!script) return '';
+    const lines = script.split('\n');
+    let html = '<div class="podcast-script" style="margin-top:10px">';
+    for (const line of lines) {
+        const mA = line.match(/^\[A\]\s*:\s*(.+)/);
+        const mB = line.match(/^\[B\]\s*:\s*(.+)/);
+        if (mA) {
+            html += `<div class="ps-line ps-a"><span class="ps-name">🎤 Ahmet</span><span class="ps-text">${_escapeHtml(mA[1])}</span></div>`;
+        } else if (mB) {
+            html += `<div class="ps-line ps-b"><span class="ps-name">🎤 Ece</span><span class="ps-text">${_escapeHtml(mB[1])}</span></div>`;
+        }
+    }
+    html += '</div>';
+    return html;
+}
+function closePodcastOnBg(e) { if (e.target===document.getElementById('podcastModal')) closePodcast(); }
+
+function togglePlay() {
+    const a = document.getElementById('podcastAudio');
+    const btn = document.getElementById('playBtn');
+    if (a.paused) { a.play(); btn.innerText='⏸'; } else { a.pause(); btn.innerText='▶'; }
+}
+function onAudioEnd() { document.getElementById('playBtn').innerText='▶'; document.getElementById('progressFill').style.width='0%'; document.getElementById('currentTime').innerText='0:00'; }
+function updateProgress() { const a=document.getElementById('podcastAudio'); if(!a.duration)return; document.getElementById('progressFill').style.width=(a.currentTime/a.duration*100)+'%'; document.getElementById('currentTime').innerText=formatTime(a.currentTime); }
+function seekAudio(e) { const a=document.getElementById('podcastAudio'); const r=e.currentTarget.getBoundingClientRect(); a.currentTime=((e.clientX-r.left)/r.width)*a.duration; }
+function formatTime(s) { if(isNaN(s))return'0:00'; return Math.floor(s/60)+':'+Math.floor(s%60).toString().padStart(2,'0'); }
+
+// ═══════════════════════════════════════════════════════
+// SAYFA YÜKLENİŞİ
+// ═══════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', function() {
+    // Task panel rehydration — sayfa yenilenince önceki üretimler kaybolmasın
+    _rehydrateTasks();
+
+    // Üretim arşivini render et
+    _renderArtifactList();
+
+    // Model durumu polling — arka plandaki yüklemeyi takip et
+    _startModelStatusPolling();
+
+    // İlk kurulum kontrolü
+    _checkOnboarding();
+
+    // Geçmiş asistan mesajlarını markdown olarak render et
+    document.querySelectorAll('.bubble.assistant[data-raw]').forEach(async el => {
+        const raw = el.getAttribute('data-raw');
+        if (!raw) { el.style.visibility = ''; return; }
+        el.innerHTML = parseMarkdown(raw);
+        el.style.visibility = '';
+        el.querySelectorAll('pre code').forEach(c => hljs.highlightElement(c));
+        const tblock = extractTableBlock(raw);
+        if (tblock) {
+            const asstMsg = el.closest('.chat-msg');
+            await renderSvgTable(tblock.type, tblock.data, asstMsg);
+        }
+    });
+
+    // Şablonları yükle
+    loadTemplates();
+
+    // İlk token bar güncellemesi
+    updateTokenBar();
+
+    // Chat'i en alta kaydır
+    const body = document.getElementById('chatBody');
+    if (body) body.scrollTop = body.scrollHeight;
+});
+
+window.addEventListener('pageshow', function() {
+    if (typeof _rehydrateTasks === 'function') _rehydrateTasks();
+});
+
+document.addEventListener('visibilitychange', function() {
+    if (!document.hidden && typeof _rehydrateTasks === 'function') _rehydrateTasks();
+});
+</script>
+</body>
+</html>

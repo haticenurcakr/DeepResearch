@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>DeepResearch</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+document.documentElement.dataset.theme = localStorage.getItem('deepresearch-theme') || 'light';
+</script>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#0f172a;background:#f8fafc;min-height:100vh}
+html[data-theme="dark"] body{color:#f1f7ff;background:linear-gradient(180deg,#0d1930 0%,#101d31 100%)}
+.top-line{height:3px;background:#0b2557}
+html[data-theme="dark"] .top-line{background:#38bdf8}
+.app-header{height:82px;display:flex;align-items:center;padding:0 28px;gap:18px;background:rgba(255,255,255,.92);border-bottom:1px solid #e3e8f0;box-shadow:0 1px 2px rgba(15,23,42,.04);overflow:visible}
+html[data-theme="dark"] .app-header{background:rgba(13,25,48,.96);border-bottom-color:#263854}
+.brand{display:flex;align-items:center;gap:12px;font-size:30px;font-weight:650;letter-spacing:-.02em;color:#0b2557;overflow:visible}
+html[data-theme="dark"] .brand{color:#f1f7ff}
+.brand-mark{width:52px;height:52px;object-fit:contain;object-position:center;flex-shrink:0;display:block}
+.header-actions{margin-left:auto;display:flex;align-items:center;gap:20px}
+.grid-dot{font-size:26px;line-height:1;color:#526173;pointer-events:none;user-select:none}
+.avatar{width:42px;height:42px;border-radius:50%;border:2px solid #d8e0ea;background:linear-gradient(135deg,#eef6ff,#d7eef8);display:flex;align-items:center;justify-content:center;font-size:21px;pointer-events:none;user-select:none}
+.theme-btn{width:38px;height:38px;border-radius:999px;border:1px solid #d8e0ea;background:#fff;color:#526173;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s,border-color .15s}
+.theme-btn:hover{background:#e7f3fb;color:#0b4f8f;border-color:#b9c9dc}
+html[data-theme="dark"] .theme-btn{background:#142238;border-color:#2b4264;color:#d8e4f5}
+html[data-theme="dark"] .theme-btn:hover{background:#183752;color:#38bdf8}
+.shell{max-width:1528px;margin:0 auto;padding:0 28px 64px}
+.home-link{display:inline-flex;margin-top:22px;height:34px;align-items:center;border:1px solid #dbe3ee;border-radius:999px;background:#fff;padding:0 14px;color:#526173;font-size:13px;font-weight:600;text-decoration:none}
+.home-link:hover{border-color:#b9c9dc;color:#0b4f8f}
+html[data-theme="dark"] .home-link{background:#142238;border-color:#2b4264;color:#d8e4f5}
+h1{font-size:31px;line-height:1.2;font-weight:560;margin:28px 0 24px;letter-spacing:-.025em;color:#111827}
+html[data-theme="dark"] h1{color:#f1f7ff}
+.notebook-grid{display:grid;grid-template-columns:repeat(4,minmax(260px,1fr));gap:26px}
+.card{height:238px;text-decoration:none;color:#050b18;position:relative;overflow:visible;display:block;padding:0;border:0;background:transparent;transition:filter .16s ease,transform .16s ease}
+.card:hover{transform:translateY(-3px);filter:drop-shadow(0 16px 22px rgba(15,23,42,.16))}
+.create-card{text-align:center}
+.plus-circle{display:none}
+.create-title{position:absolute;left:30px;right:28px;bottom:32px;z-index:3;font-size:23px;line-height:1.22;font-weight:500;text-align:left;pointer-events:none}
+.kebab{position:absolute;right:18px;top:50px;width:34px;height:34px;color:#22324d;font-size:24px;line-height:1;border:0;background:rgba(255,255,255,.52);cursor:pointer;border-radius:50%;z-index:4;display:flex;align-items:center;justify-content:center}
+.kebab:hover{background:#fff;box-shadow:0 6px 16px rgba(15,23,42,.16)}
+.card-link{position:absolute;inset:0;z-index:3}
+.folder-visual,.title,.meta{pointer-events:none}
+.folder-visual{position:absolute;left:0;right:0;top:18px;bottom:0;z-index:2}
+.folder-tab{position:absolute;left:30px;top:0;width:112px;height:42px;border-radius:16px 18px 0 0;background:linear-gradient(180deg,var(--folder-tab-a,#f6c942),var(--folder-tab-b,#e4a713));box-shadow:inset 0 -4px 7px rgba(15,23,42,.08)}
+.folder-body{position:absolute;left:0;right:0;top:26px;bottom:0;border-radius:20px 24px 22px 22px;background:linear-gradient(160deg,var(--folder-body-a,#ffdf70) 0%,var(--folder-body-b,#ffc533) 48%,var(--folder-body-c,#efa70b) 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.58),0 18px 28px rgba(15,23,42,.14)}
+.folder-page{display:none}
+.folder-shadow{position:absolute;left:18px;right:18px;bottom:-13px;height:24px;border-radius:50%;background:rgba(15,23,42,.13);filter:blur(11px)}
+.folder-plus{position:absolute;left:50%;top:86px;transform:translateX(-50%);width:78px;height:54px;border-radius:13px 13px 18px 18px;background:#3aa0df;box-shadow:inset 0 2px 0 rgba(255,255,255,.28)}
+.folder-plus::before{content:"";position:absolute;left:50%;top:12px;width:8px;height:28px;border-radius:5px;background:#fff;transform:translateX(-50%)}
+.folder-plus::after{content:"";position:absolute;left:24px;top:22px;width:28px;height:8px;border-radius:5px;background:#fff}
+.title{position:absolute;left:30px;right:30px;top:126px;z-index:3;font-size:26px;line-height:1.22;font-weight:560;letter-spacing:-.02em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:66px;color:#081b3f}
+.meta{position:absolute;left:30px;right:30px;bottom:30px;z-index:3;font-size:15px;color:#334155}
+.empty{grid-column:1/-1;border:1px dashed #cfd8e3;border-radius:14px;padding:40px;color:#64748b;font-size:18px;background:#fff}
+html[data-theme="dark"] .empty{background:#142238;border-color:#2b4264;color:#c6d4e6}
+@media (max-width:1200px){.notebook-grid{grid-template-columns:repeat(3,minmax(220px,1fr))}}
+@media (max-width:860px){.app-header{height:72px}.brand{font-size:25px}.shell{padding:0 16px 40px}.notebook-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.card{height:226px}.title{font-size:24px;top:120px}.create-title{font-size:22px}.header-actions{gap:10px}}
+@media (max-width:560px){.notebook-grid{grid-template-columns:1fr}.card{height:220px}.grid-dot{display:none}}
+</style>
+</head>
+<body>
+<div class="top-line"></div>
+<header class="app-header">
+    <div class="brand">
+        <img class="brand-mark" src="{{ url_for('static', filename='images/deepresearch-mark.png') }}?v=3" alt="">
+        <div>DeepResearch</div>
+    </div>
+    <div class="header-actions">
+        <button class="theme-btn" type="button" onclick="toggleTheme()" id="themeBtn" title="Tema değiştir" aria-label="Tema değiştir">◐</button>
+        <span class="grid-dot">⠿</span>
+        <div class="avatar">👩</div>
+    </div>
+</header>
+<main class="shell">
+    {% if parent_url %}
+    <a class="home-link" href="{{ parent_url }}">← {{ parent_label }}</a>
+    {% endif %}
+    <h1>{{ page_title or "Klasorler" }}</h1>
+    <section class="notebook-grid">
+        <a class="card create-card" href="{{ create_url or url_for('new_folder_page') }}">
+            <div class="folder-visual">
+                <div class="folder-shadow"></div>
+                <div class="folder-page"></div>
+                <div class="folder-tab"></div>
+                <div class="folder-body"></div>
+                <div class="folder-plus"></div>
+            </div>
+            <div class="plus-circle">+</div>
+            <div class="create-title">{{ create_label or "Yeni klasor olustur" }}</div>
+        </a>
+        {% for notebook in notebooks %}
+        <div class="card notebook-card" style="{{ notebook.folder_style }}">
+            <button class="kebab" type="button" onclick="deleteCard(event,'{{ notebook.delete_url }}')" title="{{ notebook.delete_title }}" aria-label="{{ notebook.title }} sil">⋮</button>
+            <a class="card-link" href="{{ notebook.href }}" aria-label="{{ notebook.title }}"></a>
+            <div class="folder-visual">
+                <div class="folder-shadow"></div>
+                <div class="folder-page"></div>
+                <div class="folder-tab"></div>
+                <div class="folder-body"></div>
+            </div>
+            <div>
+                <div class="title">{{ notebook.title }}</div>
+                <div class="meta">
+                    {{ notebook.date_label }} ·
+                    {% if notebook.notebook_count is defined %}
+                        {{ notebook.notebook_count }} defter · {{ notebook.source_count }} kaynak
+                    {% else %}
+                        {{ notebook.msg_count }} mesaj
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% if not notebooks %}
+        <div class="empty">{{ empty_text or "Henuz kayit yok." }}</div>
+        {% endif %}
+    </section>
+</main>
+<script>
+async function deleteCard(event, deleteUrl) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!confirm("{{ delete_confirm or 'Silinsin mi?' }}")) return;
+    const card = event.currentTarget.closest(".notebook-card");
+    try {
+        const res = await fetch(deleteUrl, { method: "POST" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) throw new Error("Silme istegi basarisiz.");
+        if (card) card.remove();
+        const grid = document.querySelector(".notebook-grid");
+        if (grid && !grid.querySelector(".notebook-card") && !grid.querySelector(".empty")) {
+            const empty = document.createElement("div");
+            empty.className = "empty";
+            empty.textContent = "{{ empty_text or 'Henuz kayit yok.' }}";
+            grid.appendChild(empty);
+        }
+    } catch (err) {
+        alert("Silinemedi.");
+    }
+}
+
+function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('deepresearch-theme', theme);
+    const btn = document.getElementById('themeBtn');
+    if (btn) btn.textContent = theme === 'dark' ? '◑' : '◐';
+}
+
+function toggleTheme() {
+    const current = document.documentElement.dataset.theme || 'light';
+    applyTheme(current === 'dark' ? 'light' : 'dark');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    applyTheme(localStorage.getItem('deepresearch-theme') || 'light');
+});
+</script>
+</body>
+</html>

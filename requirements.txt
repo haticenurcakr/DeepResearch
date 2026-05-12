@@ -1,0 +1,8 @@
+flask
+numpy
+faiss-cpu
+sentence-transformers
+pdfplumber
+python-docx
+python-pptx
+piper-tts
